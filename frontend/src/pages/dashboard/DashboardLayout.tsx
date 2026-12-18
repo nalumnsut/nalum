@@ -1,3 +1,4 @@
+import { useApplyDashboardTheme } from "@/hooks/useDashboardTheme";
 import { Outlet, useLocation } from "react-router-dom";
 import { MotionConfig } from "framer-motion";
 import Sidebar from "./Sidebar";
@@ -6,7 +7,8 @@ import { ProfileProvider, useProfile } from "@/context/ProfileContext";
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
-import { Home, Users, Calendar, MessageSquare, FileText } from "lucide-react";
+import { GlyphDefs } from "@/components/dashboard/Glyph";
+import MobileTabBar from "@/components/dashboard/MobileTabBar";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
 import { Suspense, useCallback, useEffect, useState } from "react";
@@ -14,7 +16,6 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { useChatContext } from "@/context/ChatContext";
 import { useConversations } from "@/hooks/useConversations";
 import { useLocationGuard } from "@/hooks/useLocationGuard";
-import { PreloadLink } from "@/components/PreloadLink";
 import { ContributionPopup } from "@/components/ContributionPopup";
 import { ContributionPopupProvider } from "@/context/ContributionPopupContext";
 
@@ -22,7 +23,9 @@ const DashboardContent = () => {
   const location = useLocation();
 
   const isChatPage = location.pathname.startsWith("/dashboard/chat");
-  const isNotificationsPage = location.pathname.startsWith("/dashboard/notifications");
+  // An open conversation goes full-screen on phones (its own back header and
+  // composer), so the app header and tab bar step aside.
+  const isChatThread = /^\/dashboard\/chat\/[^/]+/.test(location.pathname);
   const { user } = useAuth();
   const { socket } = useChatContext();
   const queryClient = useQueryClient();
@@ -35,11 +38,20 @@ const DashboardContent = () => {
   // Enforce profile completion and location
   useLocationGuard();
 
+  // The Graphite tokens are scoped to <html> while the dashboard is mounted,
+  // so portalled popovers and dialogs pick them up and public pages don't.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("theme-graphite");
+    return () => root.classList.remove("theme-graphite");
+  }, []);
+  useApplyDashboardTheme();
+
   const { data: pendingRequests = [] } = useQuery({
     queryKey: ["connections", user?.id, "received"],
     queryFn: async () => {
       const { data } = await api.get("/chat/connections/pending");
-      return data.data;
+      return data.data ?? [];
     },
   });
 
@@ -57,122 +69,47 @@ const DashboardContent = () => {
   const hasPendingRequests = pendingRequests.length > 0;
 
   return (
-    <div className="flex h-[100dvh] w-full overflow-hidden bg-background text-foreground">
-      {/* Mobile Bottom Navigation Bar — stays visible on the chat page too, so
-          Messages doesn't strand mobile users without a way back to the rest
-          of the app; the chat panel gets bottom padding below to compensate. */}
-      {!isNotificationsPage && (
-        <div className="fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-lg border-t border-border flex items-center justify-around px-2 py-2 shadow-overlay md:hidden h-16">
-          <PreloadLink
-            to="/dashboard"
-            className={cn(
-              "flex flex-col items-center gap-1 p-2 rounded-xl transition-all duration-300",
-              location.pathname === "/dashboard"
-                ? "text-primary"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <Home className="h-5 w-5" />
-            <span className="text-[10px] font-medium">Overview</span>
-          </PreloadLink>
+    <div className="flex h-[100dvh] w-full overflow-hidden bg-background text-foreground md:gap-3 md:pl-3 md:pt-3">
+      <GlyphDefs />
 
-          <PreloadLink
-            to="/dashboard/alumni"
-            className={cn(
-              "flex flex-col items-center gap-1 p-2 rounded-xl transition-all duration-300 relative",
-              location.pathname === "/dashboard/alumni" || location.pathname.startsWith("/dashboard/alumni/")
-                ? "text-primary"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <Users className="h-5 w-5" />
-            <span className="text-[10px] font-medium">Directory</span>
-            {hasPendingRequests && (
-              <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-primary ring-2 ring-card" />
-            )}
-          </PreloadLink>
-
-          <PreloadLink
-            to="/dashboard/chat"
-            className={cn(
-              "flex flex-col items-center gap-1 p-2 rounded-xl transition-all duration-300 relative",
-              isChatPage
-                ? "text-primary"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <MessageSquare className="h-5 w-5" />
-            <span className="text-[10px] font-medium">Messages</span>
-            {unreadMessageCount > 0 && (
-              <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-primary ring-2 ring-card" />
-            )}
-          </PreloadLink>
-
-          <PreloadLink
-            to="/dashboard/events"
-            className={cn(
-              "flex flex-col items-center gap-1 p-2 rounded-xl transition-all duration-300",
-              location.pathname.startsWith("/dashboard/events")
-                ? "text-primary"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <Calendar className="h-5 w-5" />
-            <span className="text-[10px] font-medium">Events</span>
-          </PreloadLink>
-
-          <PreloadLink
-            to="/dashboard/posts"
-            className={cn(
-              "flex flex-col items-center gap-1 p-2 rounded-xl transition-all duration-300",
-              location.pathname.startsWith("/dashboard/posts")
-                ? "text-primary"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <FileText className="h-5 w-5" />
-            <span className="text-[10px] font-medium">Posts</span>
-          </PreloadLink>
-        </div>
+      {/* Phone navigation — kept on the chat page too, so Messages doesn't
+          strand phone users; the chat panel gets bottom padding below. */}
+      {!isChatThread && (
+        <MobileTabBar
+          unreadMessages={unreadMessageCount}
+          pendingRequests={pendingRequests.length}
+        />
       )}
 
-      {/* Desktop Sidebar */}
-      <div className="hidden md:block">
+      {/* Desktop sidebar sits straight on the ground colour */}
+      <div className="hidden h-full shrink-0 md:block">
         <Sidebar />
       </div>
 
-      {/* Main Content Area */}
-      <main className={cn(
-        "flex-1 h-full z-10 scrollbar-hide flex flex-col",
-        isChatPage || isNotificationsPage ? "overflow-hidden" : "overflow-y-auto"
-      )}>
-        {/* Header — single component for mobile and desktop, sticky and always in the
-            document flow (not an overlay), so page content no longer needs manual
-            top-padding to avoid sitting underneath it. Height matches the sidebar's
-            logo block exactly (h-20, the same fixed height both use). */}
-        {!isNotificationsPage && <Header />}
+      {/* Main content: one white sheet beside the sidebar */}
+      <main
+        className={cn(
+          "z-10 flex h-full min-w-0 flex-1 flex-col bg-card scrollbar-hide md:rounded-tl-sheet md:dash-sheet",
+          isChatPage ? "overflow-hidden" : "overflow-y-auto",
+        )}
+      >
+        {/* Phone-only top row (brand, search, notifications). On desktop the
+            sidebar carries all of that and pages own their headings. */}
+        {!isChatThread && <Header />}
         <div
           className={cn(
             // `w-full` is load-bearing: `main` is a column flex container, and a
             // flex item with auto cross-axis margins (mx-auto) opts out of
-            // `align-self: stretch`. Without it this div is shrink-to-fit, so its
-            // width — and therefore the page's left/right gap — tracks whatever
-            // the current content happens to measure (e.g. a full alumni grid vs.
-            // a single search result vs. an empty state), causing it to jump.
-            "relative w-full mx-auto transition-all duration-300 min-h-full flex flex-col",
+            // `align-self: stretch`, so without it the page width would track
+            // whatever the content happens to measure.
+            "relative mx-auto flex min-h-full w-full flex-col",
             isChatPage
-              ? "pt-0 pb-16 md:pb-0 px-0 max-w-full flex-1 min-h-0"
-              : isNotificationsPage
-                ? "pt-0 pb-0 px-0 max-w-full flex-1 min-h-0"
-                : "px-4 pt-4 pb-20 md:p-8 max-w-7xl"
+              ? cn("min-h-0 max-w-full flex-1 px-0 pt-0 md:pb-0", isChatThread ? "pb-0" : "pb-[100px]")
+                : "max-w-[1240px] shrink-0 px-4 pb-40 pt-2 md:px-8 md:pb-10 md:pt-7",
           )}
         >
           <Suspense
-            fallback={
-              <div className="p-8 text-muted-foreground">
-                Loading page...
-              </div>
-            }
+            fallback={<div className="p-8 text-muted-foreground">Loading page...</div>}
           >
             <Outlet />
           </Suspense>

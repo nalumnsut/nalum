@@ -1,5 +1,6 @@
 import { PreloadLink } from "@/components/PreloadLink";
-import { X, FileText, Calendar, HelpCircle, Heart, LogOut, Settings } from "lucide-react";
+import ThemeToggle from "@/components/dashboard/ThemeToggle";
+import { X, BookOpen, Newspaper, FileText, Calendar, HelpCircle, Heart, LogOut, Settings } from "lucide-react";
 import UserAvatar from "@/components/UserAvatar";
 import { useProfile } from "@/context/ProfileContext";
 import { useAuth } from "@/context/AuthContext";
@@ -23,7 +24,15 @@ const ProfileMenu = ({ isOpen, onClose }: ProfileMenuProps) => {
   );
   const isAlumni = (user?.role ?? profile.user.role) === "alumni";
 
+  // The tab bar only fits four destinations, so the rest live here.
   const menuItems = [
+    {
+      icon: Newspaper,
+      label: "Posts",
+      href: "/dashboard/posts",
+      show: true,
+      description: "Community posts and discussions",
+    },
     {
       icon: FileText,
       label: "My Posts",
@@ -39,11 +48,18 @@ const ProfileMenu = ({ isOpen, onClose }: ProfileMenuProps) => {
       description: "Manage your events",
     },
     {
+      icon: BookOpen,
+      label: "Study resources",
+      href: "/dashboard/resources",
+      show: true,
+      description: "Notes and tools from the community",
+    },
+    {
       icon: HelpCircle,
-      label: "Queries",
+      label: "Help desk",
       href: "/dashboard/queries",
       show: true,
-      description: "Ask questions",
+      description: "Ask the alumni office",
     },
   ];
 
@@ -65,49 +81,49 @@ const ProfileMenu = ({ isOpen, onClose }: ProfileMenuProps) => {
       {/* Slide-out Menu */}
       <div
         className={cn(
-          "fixed bottom-0 left-0 right-0 bg-slate-900 border-t border-white/10 z-[60] md:hidden transition-transform duration-300 ease-in-out rounded-t-3xl",
+          "fixed bottom-0 left-0 right-0 bg-card border-t border-border z-[60] md:hidden transition-transform duration-300 ease-in-out rounded-t-[28px]",
           isOpen ? "translate-y-0" : "translate-y-full"
         )}
         style={{ maxHeight: "85vh" }}
       >
         {/* Handle Bar */}
         <div className="flex justify-center pt-3 pb-2">
-          <div className="w-12 h-1 bg-gray-600 rounded-full" />
+          <div className="w-10 h-1 bg-border rounded-full" />
         </div>
 
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 text-gray-400 hover:text-white hover:bg-white/10 rounded-full transition-colors"
+          className="absolute top-4 right-4 p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-full transition-colors"
         >
           <X className="h-5 w-5" />
         </button>
 
         {/* Scrollable Content */}
-        <div className="overflow-y-auto px-6 pb-6" style={{ maxHeight: "calc(85vh - 60px)" }}>
+        <div className="overflow-y-auto px-5 pb-6" style={{ maxHeight: "calc(85vh - 60px)" }}>
           {/* Profile Actions */}
-          <div className="py-4 border-b border-white/10 space-y-2">
+          <div className="py-4 border-b border-border space-y-2">
             {/* View Profile */}
             <PreloadLink
               to="/dashboard/profile"
               onClick={onClose}
-              className="flex items-center gap-4 py-3 hover:bg-white/5 -mx-2 px-2 rounded-lg transition-colors group"
+              className="flex items-center gap-4 py-3 hover:bg-secondary -mx-2 px-2 rounded-2xl transition-colors group"
             >
               <UserAvatar
                 src={profile.profile_picture}
                 name={profile.user.name}
                 size="lg"
-                className="ring-2 ring-blue-500/50 group-hover:ring-blue-500 transition-all"
+                className="!h-14 !w-14 !text-[17px]"
               />
               <div className="flex-1 min-w-0">
-                <h3 className="text-lg font-semibold text-white truncate group-hover:text-blue-400 transition-colors">
+                <h3 className="text-[15px] font-extrabold text-foreground truncate">
                   {profile.user.name}
                 </h3>
-                <p className="text-sm text-gray-400 truncate">
+                <p className="text-[13px] text-muted-foreground truncate">
                   {profile.user.email}
                 </p>
                 {profile.branch && profile.batch && (
-                  <div className="flex items-center gap-2 mt-1 text-xs text-gray-500">
+                  <div className="flex items-center gap-2 mt-1 text-[12px] text-muted-foreground">
                     <span className="truncate">{profile.branch}</span>
                     <span>•</span>
                     <span>{profile.batch}</span>
@@ -120,10 +136,10 @@ const ProfileMenu = ({ isOpen, onClose }: ProfileMenuProps) => {
             <PreloadLink
               to="/dashboard/update-profile"
               onClick={onClose}
-              className="flex items-center gap-3 px-4 py-2.5 text-gray-300 hover:text-white hover:bg-white/5 rounded-lg transition-all group border border-white/10"
+              className="btn-gl w-full justify-start gap-3 px-4"
             >
-              <Settings className="h-4 w-4 text-gray-400 group-hover:text-blue-400 transition-colors flex-shrink-0" />
-              <span className="text-sm font-medium">Edit Profile</span>
+              <Settings className="h-[18px] w-[18px] text-muted-foreground flex-shrink-0" />
+              <span className="text-[14px] font-medium">Edit Profile</span>
             </PreloadLink>
           </div>
 
@@ -137,13 +153,13 @@ const ProfileMenu = ({ isOpen, onClose }: ProfileMenuProps) => {
                   key={item.href}
                   to={item.href}
                   onClick={onClose}
-                  className="flex items-center gap-3 px-4 py-3 text-gray-300 hover:text-white hover:bg-white/5 rounded-xl transition-all group"
+                  className="flex items-center gap-3 px-3 py-2.5 text-foreground hover:bg-secondary rounded-2xl transition-colors group"
                 >
-                  <item.icon className="h-5 w-5 text-gray-400 group-hover:text-blue-400 transition-colors flex-shrink-0" />
+                  <item.icon className="h-[18px] w-[18px] text-muted-foreground flex-shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <div className="font-medium">{item.label}</div>
+                    <div className="text-[14px] font-medium">{item.label}</div>
                     {item.description && (
-                      <div className="text-xs text-gray-500">{item.description}</div>
+                      <div className="text-[12px] text-muted-foreground">{item.description}</div>
                     )}
                   </div>
                 </PreloadLink>
@@ -156,34 +172,40 @@ const ProfileMenu = ({ isOpen, onClose }: ProfileMenuProps) => {
                   onClose();
                   openContributionPopup();
                 }}
-                className="flex w-full items-center gap-3 px-4 py-3 text-left text-gray-300 hover:text-white hover:bg-white/5 rounded-xl transition-all group"
+                className="flex w-full items-center gap-3 px-3 py-2.5 text-left text-foreground hover:bg-secondary rounded-2xl transition-colors group"
               >
-                <Heart className="h-5 w-5 text-gray-400 group-hover:text-blue-400 transition-colors flex-shrink-0" />
+                <Heart className="h-[18px] w-[18px] text-muted-foreground flex-shrink-0" />
                 <div className="flex-1 min-w-0">
-                  <div className="font-medium">Contribute</div>
-                  <div className="text-xs text-gray-500">Support NSUT</div>
+                  <div className="text-[14px] font-medium">Contribute</div>
+                  <div className="text-[12px] text-muted-foreground">Support NSUT</div>
                 </div>
               </button>
             )}
           </nav>
 
+          {/* Appearance */}
+          <div className="flex items-center justify-between gap-3 border-t border-border px-3 py-3">
+            <span className="text-[14px] font-medium">Appearance</span>
+            <ThemeToggle />
+          </div>
+
           {/* Logout Button */}
-          <div className="pt-4 border-t border-white/10">
+          <div className="pt-3 border-t border-border">
             <button
               onClick={handleLogout}
-              className="w-full flex items-center gap-3 px-4 py-3 text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-xl transition-all group"
+              className="w-full flex items-center gap-3 px-3 py-2.5 text-destructive hover:bg-destructive/10 rounded-2xl transition-colors group"
             >
-              <LogOut className="h-5 w-5 flex-shrink-0" />
-              <span className="font-medium">Logout</span>
+              <LogOut className="h-[18px] w-[18px] flex-shrink-0" />
+              <span className="text-[14px] font-medium">Log out</span>
             </button>
           </div>
 
           {/* Footer */}
-          <div className="mt-6 pt-4 border-t border-white/10 text-center">
-            <p className="text-xs text-gray-500">
+          <div className="mt-4 pt-3 border-t border-border text-center">
+            <p className="text-[12px] text-muted-foreground">
               NSUT Alumni Association
             </p>
-            <p className="text-xs text-gray-600 mt-1">
+            <p className="text-[12px] text-muted-foreground mt-0.5">
               Netaji Subhas University of Technology
             </p>
           </div>

@@ -9,27 +9,17 @@ import {
 import { toast } from "sonner";
 import {
   AlertCircle,
-  GraduationCap,
-  Globe,
-  LucideIcon,
   UploadCloud,
-  Users,
   X,
 } from "lucide-react";
 import MarkdownEditor from "@/components/posts/MarkdownEditor";
 import TagInput, { MAX_TAGS } from "@/components/posts/TagInput";
-import { SegmentedToggle } from "@/components/ui/SegmentedToggle";
 import { PostVisibility, VISIBILITY_LABELS, getPostImageUrl } from "@/lib/posts";
 import { cn } from "@/lib/utils";
 
 const MAX_IMAGES = 2;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
-const AUDIENCE_ICON: Record<PostVisibility, LucideIcon> = {
-  everyone: Globe,
-  alumni: Users,
-  students: GraduationCap,
-};
 
 const Card = ({
   title,
@@ -38,8 +28,8 @@ const Card = ({
   title?: string;
   children: ReactNode;
 }) => (
-  <section className="rounded-card border border-border bg-card p-6 shadow-card">
-    {title && <h2 className="mb-4 text-headline-md text-foreground">{title}</h2>}
+  <section className="border-t border-[var(--g-hair)] pt-6">
+    {title && <h2 className="mb-3 dash-h2">{title}</h2>}
     {children}
   </section>
 );
@@ -150,8 +140,8 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
     }));
 
     return (
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,760px)_300px] lg:gap-10">
+        <div className="space-y-6">
           <Card title="Post Headline">
             <input
               type="text"
@@ -165,16 +155,14 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
               }}
               placeholder="Give your post a compelling title…"
               className={cn(
-                "h-12 w-full rounded-lg border bg-card px-4 text-body-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2",
-                errors.title
-                  ? "border-destructive focus:border-destructive focus:ring-destructive/30"
-                  : "border-input focus:border-primary focus:ring-ring"
+                "h-11 w-full rounded-xl bg-[var(--g-field)] px-3.5 text-[15px] font-semibold text-foreground transition-[background-color,box-shadow] placeholder:font-normal placeholder:text-[var(--g-placeholder)] hover:bg-[var(--g-tonal-hover)] focus:bg-card focus:outline-none focus:shadow-[0_0_0_1px_var(--g-ink),0_0_0_4px_rgba(20,20,20,0.08)]",
+                errors.title && "shadow-[0_0_0_1px_hsl(var(--destructive))]"
               )}
             />
             {errors.title && (
               <p
                 id="title-error"
-                className="mt-2 flex items-center gap-1.5 text-body-sm text-destructive"
+                className="field-hint flex items-center gap-1.5 text-destructive"
               >
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 {errors.title}
@@ -183,7 +171,7 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
 
             <div
               className={cn(
-                "mt-4 rounded-lg",
+                "mt-4 rounded-xl",
                 errors.content && "ring-2 ring-destructive/40"
               )}
             >
@@ -199,9 +187,9 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
                 }}
               />
             </div>
-            {enableSpecialMentions && <p className="mt-3 text-body-sm text-muted-foreground">@All, @Alumni, and @Student will send an email to all users in the selected group.</p>}
+            {enableSpecialMentions && <p className="field-hint">@All, @Alumni, and @Student will send an email to all users in the selected group.</p>}
             {errors.content && (
-              <p className="mt-2 flex items-center gap-1.5 text-body-sm text-destructive">
+              <p className="field-hint flex items-center gap-1.5 text-destructive">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 {errors.content}
               </p>
@@ -220,10 +208,10 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
                 setDragging(false);
                 addFiles(event.dataTransfer.files);
               }}
-              className={`flex cursor-pointer flex-col items-center justify-center rounded-card border-2 border-dashed px-6 py-10 text-center transition-colors ${
+              className={`flex cursor-pointer flex-col items-center justify-center rounded-[18px] border border-dashed px-6 py-6 text-center transition-colors ${
                 dragging
-                  ? "border-primary bg-accent"
-                  : "border-border hover:border-primary/50 hover:bg-accent/50"
+                  ? "border-[var(--g-ink)] bg-[var(--g-field)]"
+                  : "border-[var(--g-line-strong)] bg-[var(--g-soft)] hover:border-[var(--g-line-strong)]"
               } ${totalImages >= MAX_IMAGES ? "pointer-events-none opacity-50" : ""}`}
             >
               <input
@@ -234,13 +222,13 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
                 className="hidden"
                 onChange={(event) => addFiles(event.target.files)}
               />
-              <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-                <UploadCloud className="h-6 w-6 text-muted-foreground" />
+              <span className="mb-2 text-muted-foreground">
+                <UploadCloud className="h-6 w-6" />
               </span>
-              <span className="text-label-md text-foreground">
+              <span className="text-[13.5px] font-semibold text-foreground">
                 Click to upload or drag and drop
               </span>
-              <span className="mt-1 text-body-sm text-muted-foreground">
+              <span className="field-hint !mt-1">
                 PNG, JPG, GIF or WEBP — up to 5MB, {MAX_IMAGES} images max
               </span>
             </label>
@@ -254,7 +242,7 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
                       <img
                         src={url}
                         alt={`Attachment ${index + 1}`}
-                        className="h-40 w-full rounded-lg border border-border object-cover"
+                        className="h-36 w-full rounded-xl border border-border object-cover"
                       />
 
                       <span className="absolute left-2 top-2 rounded-full bg-surface-inverse/80 px-2 py-0.5 text-label-sm text-surface-inverse-foreground">
@@ -281,27 +269,29 @@ const PostComposer = forwardRef<PostComposerHandle, PostComposerProps>(
           </Card>
         </div>
 
-        <div className="space-y-6">
+        <div className="space-y-5">
           <Card title="Audience">
-            <p className="mb-4 text-body-sm text-muted-foreground">
+            <p className="mb-3 text-[13px] text-muted-foreground">
               Choose who can see this post in the feed.
             </p>
-            <SegmentedToggle<PostVisibility>
-              label="Audience"
-              value={visibility}
-              onChange={setVisibility}
-              options={audienceOptions.map((value) => ({
-                value,
-                label: VISIBILITY_LABELS[value],
-                icon: AUDIENCE_ICON[value],
-              }))}
-              trackClassName="bg-surface-container-high"
-              className="w-full"
-            />
+            <div role="radiogroup" aria-label="Audience" className="segmented w-full">
+              {audienceOptions.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={visibility === value}
+                  onClick={() => setVisibility(value)}
+                  className="flex-1"
+                >
+                  {VISIBILITY_LABELS[value]}
+                </button>
+              ))}
+            </div>
           </Card>
 
           <Card title="Tags">
-            <p className="mb-4 text-body-sm text-muted-foreground">
+            <p className="mb-3 text-[13px] text-muted-foreground">
               Relevant tags help your post reach the right audience and surface
               it in related discussions across the network. Add up to {MAX_TAGS}.
             </p>

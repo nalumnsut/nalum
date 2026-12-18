@@ -9,7 +9,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary-hover",
+        default: "btn-default-variant bg-primary text-primary-foreground hover:bg-primary-hover",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline:
@@ -46,9 +46,13 @@ export interface ButtonProps
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant, size, asChild = false, ...props }, ref) => {
     const Comp = asChild ? Slot : "button"
+    // A Graphite button primitive (btn-ink, btn-gl, ...) brings its own
+    // colours and size; the shadcn variant utilities would override them
+    // (Tailwind utilities beat @layer components), so drop them.
+    const primitive = typeof className === "string" && /\bbtn-(ink|gl|accent|ask)\b/.test(className)
     return (
       <Comp
-        className={cn(buttonVariants({ variant, size, className }))}
+        className={primitive ? cn(className) : cn(buttonVariants({ variant, size, className }))}
         ref={ref}
         {...props}
       />

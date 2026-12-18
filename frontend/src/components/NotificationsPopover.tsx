@@ -1,21 +1,21 @@
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, UserCheck, UserX, Users, GraduationCap, Briefcase } from "lucide-react";
+import { BellRing, CheckCheck, ExternalLink, Loader2, MoreHorizontal, Trash2, UserCheck, UserX, X } from "lucide-react";
+import CenterSheet from "@/components/dashboard/CenterSheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import api from "@/lib/api";
 import UserAvatar from "@/components/UserAvatar";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import Glyph from "@/components/dashboard/Glyph";
 import { toast } from "sonner";
 import { useNotifications } from "@/context/NotificationContext";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
-import { NotificationItem } from "./NotificationItem";
+import { NotificationGroups, NotificationEmpty } from "./NotificationList";
 import { useSocket } from "@/hooks/useSocket";
 
 interface ConnectionRequest {
@@ -56,8 +56,7 @@ const NotificationsPopover = () => {
   const navigate = useNavigate();
   const { socket } = useSocket();
   const [isOpen, setIsOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState("general");
-  const [connectionTab, setConnectionTab] = useState("alumni");
+  const [view, setView] = useState<"all" | "unread" | "requests">("all");
 
   // Connection requests state
   const [receivedRequests, setReceivedRequests] = useState<ConnectionRequest[]>([]);
@@ -66,7 +65,7 @@ const NotificationsPopover = () => {
   const [isLoadingSent, setIsLoadingSent] = useState(false);
 
   // General notifications
-  const { notifications, unreadCount, loading, fetchNotifications, clearAllNotifications } = useNotifications();
+  const { notifications, unreadCount, loading, fetchNotifications, clearAllNotifications, markAllAsRead } = useNotifications();
   const { isSupported, permission, subscribe } = usePushNotifications();
   const [showPushPrompt, setShowPushPrompt] = useState(false);
 
@@ -184,472 +183,196 @@ const NotificationsPopover = () => {
 
   const totalUnread = unreadCount + receivedRequests.length;
 
-  return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
-      <PopoverTrigger asChild>
-        <button className="relative p-2 text-muted-foreground hover:text-foreground hover:bg-muted rounded-full transition-colors">
-          <Bell className="h-5 w-5" />
-          {totalUnread > 0 && (
-            <Badge
-              variant="destructive"
-              className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs"
-            >
-              {totalUnread > 99 ? '99+' : totalUnread}
-            </Badge>
-          )}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent
-        className="w-[calc(100vw-2rem)] sm:w-96 max-h-[calc(100vh-2rem)] p-0 overflow-hidden bg-card border-border rounded-card shadow-lg"
-        align="end"
+  // Keep only the latest message notification per sender
+  const deduped = (() => {
+    const acc = new Map<string, (typeof notifications)[number]>();
+    for (const n of notifications) {
+      if (n.type === 'new_message' && n.sender?._id) {
+        const key = `${n.type}_${n.sender._id}`;
+        const ex = acc.get(key);
+        if (!ex || new Date(n.createdAt) > new Date(ex.createdAt)) acc.set(key, n);
+      } else acc.set(n.id, n);
+    }
+    return Array.from(acc.values()).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  })();
+  const shown = view === "unread" ? deduped.filter((n) => !n.read) : deduped;
+
+  const RequestRow = ({ request, sent }: { request: ConnectionRequest; sent?: boolean }) => {
+    const person = sent ? request.recipient : request.requester;
+    const prof = sent ? request.recipientProfile : request.requesterProfile;
+    const sub = prof?.branch || prof?.department ? [prof?.branch || prof?.department, prof?.batch].filter(Boolean).join(" · ") : "";
+    return (
+      <div
+        className="cursor-pointer rounded-2xl px-3 py-2.5 transition-colors hover:bg-[var(--g-soft)]"
+        onClick={() => {
+          navigate(sent ? `/dashboard/profile/${person._id}` : `/dashboard/alumni/${person._id}`);
+          setIsOpen(false);
+        }}
       >
-        <div className="flex flex-col h-[min(500px,calc(100vh-2rem))] min-h-0">
-          {/* Header */}
-          <div className="p-4 border-b border-border flex items-center justify-between">
-            <h3 className="font-semibold text-lg text-foreground">Notifications</h3>
-            {activeTab === "general" && notifications.length > 0 && (
-              <button
-                onClick={handleClearAll}
-                className="text-xs text-primary hover:text-primary-hover font-medium transition-colors"
-              >
-                Clear all
-              </button>
+        <div className="flex gap-3">
+          <UserAvatar name={person.name} src={prof?.profile_picture} className="!h-10 !w-10 !text-[13px]" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13.5px] font-bold text-foreground">{person.name}</p>
+            {sub && <p className="truncate text-[12px] text-muted-foreground">{sub}</p>}
+            {!sent && request.requestMessage && (
+              <p className="mt-1 line-clamp-2 break-words text-[12.5px] text-muted-foreground">"{request.requestMessage}"</p>
             )}
-          </div>
-
-          {/* Main Tabs */}
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 min-h-0 flex flex-col overflow-hidden">
-            <TabsList className="w-full rounded-none border-b border-border bg-transparent p-0 h-auto">
-              <TabsTrigger
-                value="general"
-                className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none py-3 relative"
-              >
-                General
-                {unreadCount > 0 && (
-                  <Badge variant="destructive" className="ml-2 h-5 w-5 p-0 flex items-center justify-center text-xs">
-                    {unreadCount}
-                  </Badge>
-                )}
-              </TabsTrigger>
-              <TabsTrigger
-                value="connections"
-                className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none py-3 relative"
-              >
-                Connections
-                {receivedRequests.length > 0 && (
-                  <Badge variant="destructive" className="ml-2 h-5 w-5 p-0 flex items-center justify-center text-xs">
-                    {receivedRequests.length}
-                  </Badge>
-                )}
-              </TabsTrigger>
-            </TabsList>
-
-            {/* General Notifications Tab */}
-            <TabsContent
-              value="general"
-              className="mt-0 flex-1 min-h-0 overflow-hidden data-[state=active]:flex data-[state=active]:flex-col data-[state=inactive]:hidden"
-            >
-              {showPushPrompt && (
-                <div className="p-3 bg-primary-subtle/40 border-b border-border">
-                  <p className="text-sm text-foreground mb-2">
-                    Enable push notifications for updates
-                  </p>
-                  <Button size="sm" className="w-full bg-primary hover:bg-primary-hover text-primary-foreground" onClick={handleEnablePush}>
-                    Enable Push Notifications
-                  </Button>
-                </div>
+            <div className="mt-2 flex gap-2">
+              {sent ? (
+                <button onClick={(e) => handleCancelRequest(request.recipient._id, e)} className="btn-gl h-8 px-3 text-[12.5px]">
+                  <UserX className="mr-1 h-3.5 w-3.5" />Cancel request
+                </button>
+              ) : (
+                <>
+                  <button onClick={(e) => handleAccept(request._id, e)} className="btn-ink h-8 px-3 text-[12.5px]">
+                    <UserCheck className="mr-1 h-3.5 w-3.5" />Accept
+                  </button>
+                  <button onClick={(e) => handleReject(request._id, e)} className="btn-gl h-8 px-3 text-[12.5px]">Ignore</button>
+                </>
               )}
-              <ScrollArea className="flex-1 min-h-0">
-                {loading ? (
-                  <div className="flex items-center justify-center h-32">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                  </div>
-                ) : notifications.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center h-32 text-muted-foreground">
-                    <Bell className="h-12 w-12 mb-2 opacity-40" />
-                    <p className="text-sm">No notifications yet</p>
-                  </div>
-                ) : (
-                  <div className="divide-y divide-border">
-                    {(() => {
-                      // Group notifications by sender and type, keeping only the most recent
-                      const deduplicatedNotifications = notifications.reduce((acc, notification) => {
-                        // For message notifications, group by sender
-                        if (notification.type === 'new_message' && notification.sender?._id) {
-                          const key = `${notification.type}_${notification.sender._id}`;
-                          const existing = acc.get(key);
-
-                          // Only keep the most recent notification
-                          if (!existing || new Date(notification.createdAt) > new Date(existing.createdAt)) {
-                            acc.set(key, notification);
-                          }
-                        } else {
-                          // For other notifications, keep all
-                          acc.set(notification.id, notification);
-                        }
-
-                        return acc;
-                      }, new Map());
-
-                      // Convert back to array and sort by date
-                      return Array.from(deduplicatedNotifications.values())
-                        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-                        .map((notification) => (
-                          <NotificationItem
-                            key={notification.id}
-                            notification={notification}
-                            onClose={() => setIsOpen(false)}
-                          />
-                        ));
-                    })()}
-                  </div>
-                )}
-              </ScrollArea>
-            </TabsContent>
-
-            {/* Connection Requests Tab */}
-            <TabsContent
-              value="connections"
-              className="mt-0 flex-1 min-h-0 overflow-hidden data-[state=active]:flex data-[state=active]:flex-col data-[state=inactive]:hidden"
-            >
-              {/* Connection Sub-tabs: Alumni | Students | Faculty | Sent */}
-              <Tabs value={connectionTab} onValueChange={setConnectionTab} className="flex-1 min-h-0 flex flex-col overflow-hidden">
-                <TabsList className="w-full rounded-none border-b border-border bg-transparent p-0 h-auto">
-                  <TabsTrigger
-                    value="alumni"
-                    className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none py-2 text-sm"
-                  >
-                    Alumni
-                    {receivedRequests.filter(r => r.requester.role === 'alumni').length > 0 && (
-                      <Badge variant="destructive" className="ml-2 h-4 w-4 p-0 flex items-center justify-center text-xs">
-                        {receivedRequests.filter(r => r.requester.role === 'alumni').length}
-                      </Badge>
-                    )}
-                  </TabsTrigger>
-                  <TabsTrigger
-                    value="students"
-                    className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none py-2 text-sm"
-                  >
-                    Students
-                    {receivedRequests.filter(r => r.requester.role === 'student').length > 0 && (
-                      <Badge variant="destructive" className="ml-2 h-4 w-4 p-0 flex items-center justify-center text-xs">
-                        {receivedRequests.filter(r => r.requester.role === 'student').length}
-                      </Badge>
-                    )}
-                  </TabsTrigger>
-                  <TabsTrigger
-                    value="faculty"
-                    className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none py-2 text-sm"
-                  >
-                    Faculty
-                    {receivedRequests.filter(r => r.requester.role === 'faculty').length > 0 && (
-                      <Badge variant="destructive" className="ml-2 h-4 w-4 p-0 flex items-center justify-center text-xs">
-                        {receivedRequests.filter(r => r.requester.role === 'faculty').length}
-                      </Badge>
-                    )}
-                  </TabsTrigger>
-                  <TabsTrigger
-                    value="sent"
-                    className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none py-2 text-sm"
-                  >
-                    Sent
-                    {sentRequests.length > 0 && (
-                      <Badge className="ml-2 h-4 w-4 p-0 flex items-center justify-center text-xs bg-secondary text-secondary-foreground">
-                        {sentRequests.length}
-                      </Badge>
-                    )}
-                  </TabsTrigger>
-                </TabsList>
-
-                {/* Alumni Requests */}
-                <TabsContent
-                  value="alumni"
-                  className="mt-0 flex-1 min-h-0 overflow-hidden data-[state=inactive]:hidden"
-                >
-                  <ScrollArea className="h-full min-h-0">
-                    {isLoadingReceived ? (
-                      <div className="flex items-center justify-center h-32">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                      </div>
-                    ) : receivedRequests.filter(r => r.requester.role === 'alumni').length === 0 ? (
-                      <div className="flex flex-col items-center justify-center h-32 text-muted-foreground">
-                        <Users className="h-12 w-12 mb-2 opacity-40" />
-                        <p className="text-sm">No alumni requests</p>
-                      </div>
-                    ) : (
-                      <div className="divide-y divide-border">
-                        {receivedRequests.filter(r => r.requester.role === 'alumni').map((request) => (
-                          <div
-                            key={request._id}
-                            className="p-4 hover:bg-accent transition-colors cursor-pointer"
-                            onClick={() => {
-                              navigate(`/dashboard/alumni/${request.requester._id}`);
-                              setIsOpen(false);
-                            }}
-                          >
-                            <div className="flex gap-3">
-                              <UserAvatar
-                                name={request.requester.name}
-                                src={request.requesterProfile?.profile_picture}
-                                size="sm"
-                              />
-                              <div className="flex-1 min-w-0">
-                                <p className="truncate font-medium text-sm text-foreground">
-                                  {request.requester.name}
-                                </p>
-                                {request.requesterProfile && (
-                                  <p className="text-xs text-muted-foreground">
-                                    {request.requesterProfile.branch} • {request.requesterProfile.batch}
-                                  </p>
-                                )}
-                                {request.requestMessage && (
-                                  <p className="break-words text-xs text-muted-foreground mt-1 line-clamp-2">
-                                    "{request.requestMessage}"
-                                  </p>
-                                )}
-                                <div className="flex gap-2 mt-2">
-                                  <Button
-                                    size="sm"
-                                    onClick={(e) => handleAccept(request._id, e)}
-                                    className="flex-1 bg-primary hover:bg-primary-hover text-primary-foreground"
-                                  >
-                                    <UserCheck className="h-4 w-4 mr-1" />
-                                    Accept
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={(e) => handleReject(request._id, e)}
-                                    className="flex-1 border-border hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30"
-                                  >
-                                    <UserX className="h-4 w-4 mr-1" />
-                                    Reject
-                                  </Button>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </ScrollArea>
-                </TabsContent>
-
-                {/* Student Requests */}
-                <TabsContent
-                  value="students"
-                  className="mt-0 flex-1 min-h-0 overflow-hidden data-[state=inactive]:hidden"
-                >
-                  <ScrollArea className="h-full min-h-0">
-                    {isLoadingReceived ? (
-                      <div className="flex items-center justify-center h-32">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                      </div>
-                    ) : receivedRequests.filter(r => r.requester.role === 'student').length === 0 ? (
-                      <div className="flex flex-col items-center justify-center h-32 text-muted-foreground">
-                        <GraduationCap className="h-12 w-12 mb-2 opacity-40" />
-                        <p className="text-sm">No student requests</p>
-                      </div>
-                    ) : (
-                      <div className="divide-y divide-border">
-                        {receivedRequests.filter(r => r.requester.role === 'student').map((request) => (
-                          <div
-                            key={request._id}
-                            className="p-4 hover:bg-accent transition-colors cursor-pointer"
-                            onClick={() => {
-                              navigate(`/dashboard/alumni/${request.requester._id}`);
-                              setIsOpen(false);
-                            }}
-                          >
-                            <div className="flex gap-3">
-                              <UserAvatar
-                                name={request.requester.name}
-                                src={request.requesterProfile?.profile_picture}
-                                size="sm"
-                              />
-                              <div className="flex-1 min-w-0">
-                                <p className="truncate font-medium text-sm text-foreground">
-                                  {request.requester.name}
-                                </p>
-                                {request.requesterProfile && (
-                                  <p className="text-xs text-muted-foreground">
-                                    {request.requesterProfile.branch} • {request.requesterProfile.batch}
-                                  </p>
-                                )}
-                                {request.requestMessage && (
-                                  <p className="break-words text-xs text-muted-foreground mt-1 line-clamp-2">
-                                    "{request.requestMessage}"
-                                  </p>
-                                )}
-                                <div className="flex gap-2 mt-2">
-                                  <Button
-                                    size="sm"
-                                    onClick={(e) => handleAccept(request._id, e)}
-                                    className="flex-1 bg-primary hover:bg-primary-hover text-primary-foreground"
-                                  >
-                                    <UserCheck className="h-4 w-4 mr-1" />
-                                    Accept
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={(e) => handleReject(request._id, e)}
-                                    className="flex-1 border-border hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30"
-                                  >
-                                    <UserX className="h-4 w-4 mr-1" />
-                                    Reject
-                                  </Button>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </ScrollArea>
-                </TabsContent>
-
-                {/* Faculty Requests */}
-                <TabsContent
-                  value="faculty"
-                  className="mt-0 flex-1 min-h-0 overflow-hidden data-[state=inactive]:hidden"
-                >
-                  <ScrollArea className="h-full min-h-0">
-                    {isLoadingReceived ? (
-                      <div className="flex items-center justify-center h-32">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                      </div>
-                    ) : receivedRequests.filter(r => r.requester.role === 'faculty').length === 0 ? (
-                      <div className="flex flex-col items-center justify-center h-32 text-muted-foreground">
-                        <Briefcase className="h-12 w-12 mb-2 opacity-40" />
-                        <p className="text-sm">No faculty requests</p>
-                      </div>
-                    ) : (
-                      <div className="divide-y divide-border">
-                        {receivedRequests.filter(r => r.requester.role === 'faculty').map((request) => (
-                          <div
-                            key={request._id}
-                            className="p-4 hover:bg-accent transition-colors cursor-pointer"
-                            onClick={() => {
-                              navigate(`/dashboard/alumni/${request.requester._id}`);
-                              setIsOpen(false);
-                            }}
-                          >
-                            <div className="flex gap-3">
-                              <UserAvatar
-                                name={request.requester.name}
-                                src={request.requesterProfile?.profile_picture}
-                                size="sm"
-                              />
-                              <div className="flex-1 min-w-0">
-                                <p className="truncate font-medium text-sm text-foreground">
-                                  {request.requester.name}
-                                </p>
-                                {request.requesterProfile?.department && (
-                                  <p className="text-xs text-muted-foreground">
-                                    {request.requesterProfile.department}
-                                  </p>
-                                )}
-                                {request.requestMessage && (
-                                  <p className="break-words text-xs text-muted-foreground mt-1 line-clamp-2">
-                                    "{request.requestMessage}"
-                                  </p>
-                                )}
-                                <div className="flex gap-2 mt-2">
-                                  <Button
-                                    size="sm"
-                                    onClick={(e) => handleAccept(request._id, e)}
-                                    className="flex-1 bg-primary hover:bg-primary-hover text-primary-foreground"
-                                  >
-                                    <UserCheck className="h-4 w-4 mr-1" />
-                                    Accept
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={(e) => handleReject(request._id, e)}
-                                    className="flex-1 border-border hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30"
-                                  >
-                                    <UserX className="h-4 w-4 mr-1" />
-                                    Reject
-                                  </Button>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </ScrollArea>
-                </TabsContent>
-
-                {/* Sent Requests */}
-                <TabsContent
-                  value="sent"
-                  className="mt-0 flex-1 min-h-0 overflow-hidden data-[state=inactive]:hidden"
-                >
-                  <ScrollArea className="h-full min-h-0">
-                    {isLoadingSent ? (
-                      <div className="flex items-center justify-center h-32">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                      </div>
-                    ) : sentRequests.length === 0 ? (
-                      <div className="flex flex-col items-center justify-center h-32 text-muted-foreground">
-                        <UserCheck className="h-12 w-12 mb-2 opacity-40" />
-                        <p className="text-sm">No sent requests</p>
-                      </div>
-                    ) : (
-                      <div className="divide-y divide-border">
-                        {sentRequests.map((request) => (
-                          <div
-                            key={request._id}
-                            className="p-4 hover:bg-accent transition-colors cursor-pointer"
-                            onClick={() => {
-                              navigate(`/dashboard/profile/${request.recipient._id}`);
-                              setIsOpen(false);
-                            }}
-                          >
-                            <div className="flex gap-3">
-                              <UserAvatar
-                                name={request.recipient.name}
-                                src={request.recipientProfile?.profile_picture}
-                                size="sm"
-                              />
-                              <div className="flex-1 min-w-0">
-                                <p className="truncate font-medium text-sm text-foreground">
-                                  {request.recipient.name}
-                                </p>
-                                {request.recipientProfile && (
-                                  <p className="text-xs text-muted-foreground">
-                                    {request.recipientProfile.branch} • {request.recipientProfile.batch}
-                                  </p>
-                                )}
-                                <p className="text-xs text-warning mt-1">
-                                  Pending
-                                </p>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={(e) => handleCancelRequest(request.recipient._id, e)}
-                                  className="mt-2 w-full border-border hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30"
-                                >
-                                  <UserX className="h-4 w-4 mr-1" />
-                                  Cancel Request
-                                </Button>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </ScrollArea>
-                </TabsContent>
-              </Tabs>
-            </TabsContent>
-          </Tabs>
+            </div>
+          </div>
         </div>
-      </PopoverContent>
-    </Popover>
+      </div>
+    );
+  };
+
+  const bodyLoading = (
+    <div className="flex h-32 items-center justify-center">
+      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+    </div>
+  );
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setIsOpen(true)}
+        className="relative flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-[14px] bg-card shadow-[0_0_0_1px_var(--g-line)] transition-shadow hover:shadow-[0_0_0_1px_var(--g-line-strong)]"
+        aria-label={totalUnread > 0 ? `Notifications, ${totalUnread} new` : "Notifications"}
+        aria-haspopup="dialog"
+      >
+        <Glyph name="bell" active={totalUnread > 0} size={22} />
+        {totalUnread > 0 && (
+          <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-vermilion px-1 text-[10.5px] font-bold text-white ring-2 ring-[hsl(var(--background))]">
+            {totalUnread > 99 ? "99+" : totalUnread}
+          </span>
+        )}
+      </button>
+
+      <CenterSheet
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        title="Notifications"
+        className="h-[min(620px,calc(100dvh-2rem))]"
+      >
+        {/* Header: title, then the actions as real buttons */}
+        <div className="flex shrink-0 items-center gap-2 px-5 pb-3 pt-4">
+          <h2 className="min-w-0 flex-1 text-[19px] font-extrabold tracking-[-0.02em] text-foreground">
+            Notifications
+            {unreadCount > 0 && (
+              <span className="ml-2 align-middle text-[13px] font-bold text-vermilion">{unreadCount} new</span>
+            )}
+          </h2>
+          {unreadCount > 0 && view !== "requests" && (
+            <button type="button" onClick={markAllAsRead} className="btn-gl !h-8 !px-3 !text-[12.5px]">
+              <CheckCheck className="h-3.5 w-3.5" />
+              <span className="max-sm:sr-only">Mark all read</span>
+            </button>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button type="button" className="btn-gl btn-icon !h-8 !w-8" aria-label="More notification options">
+                <MoreHorizontal className="h-4 w-4" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="z-[60] w-52 rounded-2xl p-1.5">
+              <DropdownMenuItem
+                className="gap-2 rounded-xl"
+                onSelect={() => {
+                  setIsOpen(false);
+                  navigate("/dashboard/notifications");
+                }}
+              >
+                <ExternalLink className="h-4 w-4" /> Open full page
+              </DropdownMenuItem>
+              {showPushPrompt && (
+                <DropdownMenuItem className="gap-2 rounded-xl" onSelect={handleEnablePush}>
+                  <BellRing className="h-4 w-4" /> Turn on push alerts
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="gap-2 rounded-xl text-destructive focus:text-destructive"
+                disabled={notifications.length === 0}
+                onSelect={handleClearAll}
+              >
+                <Trash2 className="h-4 w-4" /> Clear all
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <button
+            type="button"
+            onClick={() => setIsOpen(false)}
+            className="btn-gl btn-icon !h-8 !w-8"
+            aria-label="Close"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="shrink-0 px-5 pb-3">
+          <div className="segmented" role="tablist">
+            <button type="button" role="tab" aria-selected={view === "all"} onClick={() => setView("all")}>All</button>
+            <button type="button" role="tab" aria-selected={view === "unread"} onClick={() => setView("unread")}>
+              Unread{unreadCount > 0 ? ` ${unreadCount}` : ""}
+            </button>
+            <button type="button" role="tab" aria-selected={view === "requests"} onClick={() => setView("requests")}>
+              Requests{receivedRequests.length > 0 ? ` ${receivedRequests.length}` : ""}
+            </button>
+          </div>
+        </div>
+
+        {showPushPrompt && view !== "requests" && (
+          <div className="mx-5 mb-3 flex shrink-0 items-center gap-3 rounded-2xl bg-[var(--g-soft)] px-3.5 py-2.5">
+            <BellRing className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <p className="min-w-0 flex-1 text-[12.5px] text-foreground">Get an alert when something needs you.</p>
+            <button className="btn-ink !h-8 !px-3 !text-[12.5px]" onClick={handleEnablePush}>Turn on</button>
+          </div>
+        )}
+
+        <div className="min-h-0 flex-1 overflow-y-auto border-t border-[var(--g-hair)]">
+          {view === "requests" ? (
+            isLoadingReceived || isLoadingSent ? (
+              bodyLoading
+            ) : receivedRequests.length === 0 && sentRequests.length === 0 ? (
+              <NotificationEmpty />
+            ) : (
+              <div className="px-2 pb-2">
+                {receivedRequests.length > 0 && (
+                  <section className="pt-3">
+                    <h4 className="dash-label px-3 pb-1">Received</h4>
+                    {receivedRequests.map((r) => <RequestRow key={r._id} request={r} />)}
+                  </section>
+                )}
+                {sentRequests.length > 0 && (
+                  <section className="pt-3">
+                    <h4 className="dash-label px-3 pb-1">Sent</h4>
+                    {sentRequests.map((r) => <RequestRow key={r._id} request={r} sent />)}
+                  </section>
+                )}
+              </div>
+            )
+          ) : loading ? (
+            bodyLoading
+          ) : shown.length === 0 ? (
+            <NotificationEmpty unreadOnly={view === "unread"} />
+          ) : (
+            <NotificationGroups items={shown} onClose={() => setIsOpen(false)} />
+          )}
+        </div>
+      </CenterSheet>
+    </>
   );
 };
 

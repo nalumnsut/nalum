@@ -9,7 +9,7 @@ import { PostRecord } from "@/lib/posts";
 const LIMIT = 5;
 
 const RowSkeleton = () => (
-  <div className="space-y-2.5 py-3">
+  <div className="space-y-2.5 border-b border-border py-5">
     <div className="flex items-center gap-3">
       <Skeleton className="h-10 w-10 rounded-full" />
       <div className="space-y-1.5">
@@ -35,26 +35,26 @@ export const RecentPostsCard = () => {
   return (
     <div>
       <div className="flex items-baseline justify-between gap-4 border-b border-border pb-3">
-        <h2 className="text-headline-md text-foreground">Recent Posts</h2>
+        <h2 className="dash-h2">Community</h2>
         <PreloadLink
           to="/dashboard/posts"
-          className="shrink-0 text-label-md text-primary transition-colors hover:text-primary-hover"
+          className="shrink-0 text-[13px] font-bold text-foreground underline-offset-4 hover:underline"
         >
           View all
         </PreloadLink>
       </div>
 
-      <div className="mt-4">
+      <div>
         {isLoading ? (
-          <div className="divide-y divide-border rounded-card border border-border bg-card px-4">
+          <div>
             <RowSkeleton />
             <RowSkeleton />
             <RowSkeleton />
           </div>
         ) : isError || posts.length === 0 ? (
-          <div className="rounded-card border border-border bg-card py-10 text-center">
-            <MessagesSquare className="mx-auto mb-3 h-12 w-12 text-muted-foreground/50" />
-            <h3 className="text-headline-md text-foreground">
+          <div className="py-10 text-center">
+            <MessagesSquare className="mx-auto mb-3 h-10 w-10 text-muted-foreground/50" />
+            <h3 className="text-[15px] font-extrabold text-foreground">
               {isError ? "Couldn't load posts" : "No posts yet"}
             </h3>
             <p className="mt-1 text-body-sm text-muted-foreground">
@@ -64,7 +64,7 @@ export const RecentPostsCard = () => {
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div>
             {posts.map((post, index) => (
               <PostCard key={post._id} context="feed" post={post} index={index} />
             ))}

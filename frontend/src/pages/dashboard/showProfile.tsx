@@ -25,13 +25,12 @@ const ShowProfile = () => {
   if (!profile) {
     return (
       <div className="flex-1 flex items-center justify-center py-24">
-        <div className="rounded-card border border-border bg-card shadow-card p-8 text-center max-w-md">
+        <div className="dash-card p-6 text-center max-w-md">
           <p className="text-body-md text-muted-foreground mb-4">
             Profile not found
           </p>
           <Button
             onClick={() => navigate("/dashboard")}
-            className="bg-primary hover:bg-primary-hover text-primary-foreground"
           >
             Go to Dashboard
           </Button>
@@ -43,6 +42,7 @@ const ShowProfile = () => {
   return (
     <ProfileView
       profile={profile}
+      isOwn
       backLabel="Back to Dashboard"
       onBack={() => navigate("/dashboard")}
       heading={{
@@ -52,7 +52,7 @@ const ShowProfile = () => {
       actions={
         <Button
           onClick={() => navigate("/dashboard/update-profile")}
-          className="bg-primary hover:bg-primary-hover text-primary-foreground"
+          className="btn-gl"
         >
           <Pencil className="h-4 w-4 mr-2" />
           Edit Profile
@@ -62,16 +62,16 @@ const ShowProfile = () => {
         <button
           type="button"
           onClick={() => navigate("/dashboard/update-profile")}
-          className="w-full rounded-card border border-dashed border-border bg-card/50 p-6 text-left hover:border-primary/40 hover:bg-primary/[0.02] transition-colors group"
+          className="w-full rounded-[18px] bg-[var(--g-soft)] p-5 text-left hover:bg-[var(--g-tonal)] transition-colors group"
         >
-          <h3 className="text-headline-md text-foreground mb-1 flex items-center gap-2">
-            <PenLine className="h-[18px] w-[18px] text-primary/70" />
+          <h3 className="dash-h2 mb-1 flex items-center gap-2">
+            <PenLine className="h-[18px] w-[18px] text-muted-foreground" />
             Add an About section
           </h3>
-          <p className="text-body-sm text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             A short summary of your work and interests helps others decide to
             reach out.{" "}
-            <span className="text-primary font-medium group-hover:underline">
+            <span className="text-foreground font-semibold group-hover:underline">
               Write one now
             </span>
           </p>
@@ -79,7 +79,7 @@ const ShowProfile = () => {
       }
     >
       {/* My Posts lives on the profile only on mobile — desktop has its own page. */}
-      <div className="md:hidden pt-6 border-t border-border">
+      <div className="md:hidden pt-4 border-t border-border">
         <MyPostsPanel embedded />
       </div>
     </ProfileView>

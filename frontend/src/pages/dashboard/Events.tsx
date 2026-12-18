@@ -1,43 +1,41 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import io from "socket.io-client";
-import { Calendar, LayoutGrid, ListChecks, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { FilterPillSelect } from "@/components/ui/FilterPillSelect";
-import {
-  SegmentedToggle,
-  SegmentedToggleOption,
-} from "@/components/ui/SegmentedToggle";
+import { Plus } from "lucide-react";
+import { Glyph } from "@/components/dashboard/Glyph";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { SmartPagination } from "@/components/ui/pagination";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EventRow } from "@/components/events/EventRow";
+import { EventPreview } from "@/components/events/EventPreview";
+import StickyRail from "@/components/dashboard/StickyRail";
 import { MyEventsPanel } from "@/components/events/MyEventsPanel";
 import { FadeIn } from "@/components/ui/motion";
 import api from "@/lib/api";
 import { DURATION, SPRING, popVariants, switchVariants } from "@/lib/motion";
 import { BASE_URL } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { EVENT_TYPES, EVENT_TYPE_LABELS } from "@/constants/eventTypes";
 import { EventRecord } from "@/lib/events";
 
 type Tab = "all" | "my";
 
-const TAB_OPTIONS: readonly SegmentedToggleOption<Tab>[] = [
-  { value: "all", label: "All Events", icon: LayoutGrid },
-  { value: "my", label: "My Events", icon: ListChecks },
+const TAB_OPTIONS: readonly { value: Tab; label: string }[] = [
+  { value: "all", label: "Upcoming" },
+  { value: "my", label: "Hosted by you" },
 ];
 
 const EventRowSkeleton = () => (
-  <div className="flex flex-col overflow-hidden rounded-card border border-border bg-card shadow-card md:flex-row">
-    <Skeleton className="h-48 shrink-0 rounded-none md:h-auto md:w-2/5" />
-    <div className="flex-1 space-y-3 p-6">
-      <Skeleton className="h-6 w-2/3" />
+  <div className="flex gap-4 border-b border-border py-4">
+    <Skeleton className="h-16 w-16 shrink-0 rounded-[14px] sm:h-[88px] sm:w-[88px] sm:rounded-[18px]" />
+    <div className="flex-1 space-y-2">
+      <Skeleton className="h-5 w-16" />
+      <Skeleton className="h-5 w-2/3" />
       <Skeleton className="h-4 w-1/2" />
-      <Skeleton className="h-4 w-1/3" />
-      <Skeleton className="h-10 w-full" />
+      <Skeleton className="h-4 w-full" />
     </div>
   </div>
 );
@@ -56,6 +54,24 @@ export default function Events() {
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState("all");
   const [likedEvents, setLikedEvents] = useState<Set<string>>(new Set());
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selectedEvent = events.find((e) => e._id === selectedId) ?? events[0] ?? null;
+  const headerRef = useRef<HTMLElement>(null);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const scrollEl = headerRef.current?.closest("main");
+    if (!scrollEl) return;
+    const onScroll = () => setIsScrolled(scrollEl.scrollTop > 4);
+    onScroll();
+    scrollEl.addEventListener("scroll", onScroll, { passive: true });
+    return () => scrollEl.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const railOffset = useCallback(
+    () => (headerRef.current?.offsetHeight ?? 0) + 16,
+    [],
+  );
 
   const fetchEvents = useCallback(async (page: number, type: string) => {
     try {
@@ -140,39 +156,79 @@ export default function Events() {
     // No page-level wrapper animation: the header's fade and the panel's own
     // entrance below already cover the page, and stacking a third rise on top
     // of them just moves the same pixels twice.
-    <div className="text-foreground">
-      <div className="mx-auto max-w-7xl pb-12">
+    <div className="flex flex-1 flex-col text-foreground">
+      <div className="flex flex-1 flex-col pb-10">
         {/* Header — keyed on the tab so the title and its description
-            cross-fade with the panel below. */}
-        <FadeIn className="mb-8 flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={tab}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: DURATION.fast }}
-            >
-              <h1 className="mb-2 text-headline-lg-mobile text-primary md:text-headline-xl">
-                {tab === "my" ? "My Events" : "Upcoming Events"}
-              </h1>
-              <p className="text-body-lg text-muted-foreground">
-                {tab === "my"
-                  ? "Manage your hosted events and track their approval status."
-                  : "Discover networking opportunities, reunions, and workshops."}
-              </p>
-            </motion.div>
-          </AnimatePresence>
-
-          {canHost && (
-            <SegmentedToggle
-              label="Event view"
-              value={tab}
-              onChange={setTab}
-              options={TAB_OPTIONS}
-            />
+            cross-fade with the panel below. Stays pinned on desktop scroll. */}
+        <header
+          ref={headerRef}
+          className={cn(
+            "z-20 transition-[border-color] duration-150 md:sticky md:top-0 md:-mx-8 md:-mt-7 md:border-b md:bg-card/95 md:px-8 md:pb-4 md:pt-7 md:backdrop-blur",
+            isScrolled ? "md:border-border/70" : "md:border-transparent",
           )}
-        </FadeIn>
+        >
+          <FadeIn className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={tab}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: DURATION.fast }}
+              >
+                <h1 className="dash-h1">
+                  Events
+                </h1>
+                <p className="dash-sub">
+                  {tab === "my"
+                    ? "Events you host and where each one stands in review."
+                    : "Workshops, meetups, talks and reunions from the NSUT community."}
+                </p>
+              </motion.div>
+            </AnimatePresence>
+
+            {canHost && (
+              <div className="flex flex-wrap items-center gap-2">
+                <div role="tablist" aria-label="Event view" className="segmented">
+                  {TAB_OPTIONS.map((o) => (
+                    <button
+                      key={o.value}
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === o.value}
+                      onClick={() => setTab(o.value)}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+                <Link to="/dashboard/host-event" className="btn-accent max-sm:hidden">
+                  <Plus className="h-4 w-4" />
+                  Host an event
+                </Link>
+              </div>
+            )}
+          </FadeIn>
+
+          {tab === "all" && (
+            <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto scrollbar-hide px-4 py-1 md:mx-0 md:px-0">
+              {["all", ...EVENT_TYPES].map((type) => (
+                <button
+                  key={type}
+                  type="button"
+                  aria-pressed={filterType === type}
+                  onClick={() => {
+                    setFilterType(type);
+                    setCurrentPage(1);
+                  }}
+                  className="chip"
+                >
+                  {type === "all" ? "All" : EVENT_TYPE_LABELS[type]}
+                </button>
+              ))}
+            </div>
+          )}
+        </header>
 
         {/* `mode="wait"` matters here: the two panels have very different
             heights, and overlapping them would make the page jump. No
@@ -185,45 +241,16 @@ export default function Events() {
             initial="hidden"
             animate="visible"
             exit="exit"
+            className="mt-4 flex flex-1 flex-col"
           >
             {tab === "my" ? (
               <MyEventsPanel />
             ) : (
-              <>
-                {/* Filter row */}
-                <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-                  <FilterPillSelect
-                    value={filterType === "all" ? "" : filterType}
-                    onValueChange={(value) => {
-                      setFilterType(value);
-                      setCurrentPage(1);
-                    }}
-                    onClear={() => {
-                      setFilterType("all");
-                      setCurrentPage(1);
-                    }}
-                    placeholder="All categories"
-                    options={EVENT_TYPES}
-                    labels={EVENT_TYPE_LABELS}
-                    triggerClassName="w-[180px]"
-                  />
-
-                  {canHost && (
-                    <Link
-                      to="/dashboard/host-event"
-                      className="hidden sm:block"
-                    >
-                      <Button className="gap-2 rounded-full bg-primary px-5 text-label-md text-primary-foreground hover:bg-primary-hover">
-                        <Plus className="h-4 w-4" />
-                        Host New Event
-                      </Button>
-                    </Link>
-                  )}
-                </div>
-
+              <div className="flex-1 xl:flex xl:gap-8">
+               <div className="min-w-0 flex-1">
                 {/* Listing */}
                 {loading ? (
-                  <div className="space-y-4">
+                  <div>
                     <EventRowSkeleton />
                     <EventRowSkeleton />
                     <EventRowSkeleton />
@@ -231,7 +258,9 @@ export default function Events() {
                 ) : events.length === 0 ? (
                   <EmptyState
                     icon={
-                      <Calendar className="mx-auto h-14 w-14 text-muted-foreground/50" />
+                      <span className="mx-auto flex justify-center">
+                        <Glyph name="events" size={40} />
+                      </span>
                     }
                     title="No events found"
                     description={
@@ -246,7 +275,6 @@ export default function Events() {
                         re-runs the cascade instead of swapping rows silently. */}
                     <div
                       key={`${currentPage}-${filterType}`}
-                      className="space-y-4"
                     >
                       {events.map((event, index) => (
                         <EventRow
@@ -255,6 +283,8 @@ export default function Events() {
                           index={index}
                           liked={likedEvents.has(event._id)}
                           onToggleLike={handleToggleLike}
+                          onSelect={setSelectedId}
+                          selected={selectedEvent?._id === event._id}
                           isOwn={
                             !!user?.email && event.creator_email === user.email
                           }
@@ -262,7 +292,7 @@ export default function Events() {
                       ))}
                     </div>
 
-                    <div className="pt-8">
+                    <div className="pt-6">
                       <SmartPagination
                         currentPage={currentPage}
                         totalPages={totalPages}
@@ -271,32 +301,34 @@ export default function Events() {
                     </div>
                   </>
                 )}
-              </>
+               </div>
+
+                {/* Wide screens: the selected event previews beside the list.
+                    The outer column stretches to full height so the border
+                    runs all the way down, while StickyRail stays pinned. */}
+                {selectedEvent && (
+                  <div className="hidden w-[380px] shrink-0 border-l border-border xl:block xl:pl-8 2xl:w-[420px]">
+                    <StickyRail
+                      aria-label="Event details"
+                      offset={railOffset}
+                      minWidth={1280}
+                    >
+                      <EventPreview
+                        event={selectedEvent}
+                        liked={likedEvents.has(selectedEvent._id)}
+                        onToggleLike={handleToggleLike}
+                      />
+                    </StickyRail>
+                  </div>
+                )}
+               </div>
             )}
           </motion.div>
         </AnimatePresence>
       </div>
 
       {/* Mobile host shortcut */}
-      {canHost && (
-        <motion.div
-          variants={popVariants}
-          initial="hidden"
-          animate="visible"
-          whileTap={{ scale: 0.9 }}
-          transition={SPRING}
-          className="fixed bottom-20 right-4 z-30 sm:hidden"
-        >
-          <Link to="/dashboard/host-event">
-            <Button
-              aria-label="Host a new event"
-              className="h-14 w-14 rounded-full bg-primary p-0 text-primary-foreground shadow-overlay hover:bg-primary-hover"
-            >
-              <Plus className="h-6 w-6" />
-            </Button>
-          </Link>
-        </motion.div>
-      )}
+      {/* Phone: the tab bar's + button covers creating, so no floating button here. */}
     </div>
   );
 }

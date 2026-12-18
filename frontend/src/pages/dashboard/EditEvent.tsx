@@ -46,23 +46,23 @@ const EditEvent = () => {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-32">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="flex justify-center py-24">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
       </div>
     );
   }
 
   if (error || !event) {
     return (
-      <div className="mx-auto max-w-3xl py-12">
+      <div className="mx-auto max-w-2xl py-8">
         <EmptyState
-          icon={<Calendar className="mx-auto h-14 w-14 text-muted-foreground/50" />}
+          icon={<Calendar className="mx-auto h-9 w-9 text-muted-foreground/50" />}
           title="Event unavailable"
           description={error || "This event may have been removed."}
           action={
             <Button
               onClick={() => navigate("/dashboard/events?tab=my")}
-              className="gap-2 rounded-full bg-primary px-5 text-primary-foreground hover:bg-primary-hover"
+              className="gap-2"
             >
               <ArrowLeft className="h-4 w-4" />
               Back to My Events
@@ -74,7 +74,7 @@ const EditEvent = () => {
   }
 
   return (
-    <div className="animate-in fade-in slide-in-from-bottom-4 text-foreground duration-500">
+    <div className="animate-in fade-in text-foreground duration-300">
       <EventForm mode="edit" event={event} />
     </div>
   );
