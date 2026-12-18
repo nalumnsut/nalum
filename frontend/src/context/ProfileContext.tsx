@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import axios from "axios";
 import { useAuth } from "./AuthContext";
 import api from "@/lib/api";
 
@@ -19,6 +20,7 @@ export interface Profile {
   profile_picture?: string;
   branch?: string;
   batch?: string;
+  department?: string;
   campus?: string;
   bio?: string;
   current_company?: string;
@@ -41,6 +43,7 @@ export interface Profile {
 
 interface ProfileContextType {
   profile: Profile | null;
+  profileNotFound: boolean;
   isLoading: boolean;
   refetchProfile: () => Promise<void>;
 }
@@ -50,6 +53,7 @@ const ProfileContext = createContext<ProfileContextType | undefined>(undefined);
 export const ProfileProvider = ({ children }: { children: ReactNode }) => {
   const { accessToken, user } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [profileNotFound, setProfileNotFound] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   const fetchProfile = async () => {
@@ -58,11 +62,16 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
 
     try {
       setIsLoading(true);
+      setProfileNotFound(false);
       const response = await api.get("/profile/me", {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       setProfile(response.data.profile);
     } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 404) {
+        setProfile(null);
+        setProfileNotFound(true);
+      }
       console.error("Error fetching profile:", error);
     } finally {
       setIsLoading(false);
@@ -78,7 +87,7 @@ export const ProfileProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <ProfileContext.Provider value={{ profile, isLoading, refetchProfile }}>
+    <ProfileContext.Provider value={{ profile, profileNotFound, isLoading, refetchProfile }}>
       {children}
     </ProfileContext.Provider>
   );
