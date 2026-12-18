@@ -65,16 +65,18 @@ self.addEventListener('notificationclick', (event) => {
   const urlToOpen = new URL(event.notification.data?.url || '/', self.location.origin).href;
 
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-      for (const client of clientList) {
-        if (client.url === urlToOpen && 'focus' in client) {
-          return client.focus();
-        }
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clientList) => {
+      const exact = clientList.find((client) => client.url === urlToOpen);
+      if (exact) return exact.focus();
+
+      // Reuse an open NALUM window (the installed app) and move it to the page.
+      const open = clientList.find((client) => new URL(client.url).origin === self.location.origin);
+      if (open) {
+        const focused = await open.focus();
+        return 'navigate' in focused ? focused.navigate(urlToOpen) : focused;
       }
-      if (self.clients.openWindow) {
-        return self.clients.openWindow(urlToOpen);
-      }
-      return undefined;
+
+      return self.clients.openWindow ? self.clients.openWindow(urlToOpen) : undefined;
     })
   );
 });

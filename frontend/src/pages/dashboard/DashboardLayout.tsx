@@ -4,6 +4,7 @@ import Sidebar from "./Sidebar";
 import Header from "./Header";
 import { ProfileProvider, useProfile } from "@/context/ProfileContext";
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
+import PushPrompt from "@/components/PushPrompt";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
 import { Home, Users, Calendar, MessageSquare, FileText } from "lucide-react";
@@ -197,6 +198,7 @@ const DashboardLayout = () => {
         <ProfileProvider>
           <DashboardContent />
           <PWAInstallPrompt />
+          <PushPrompt />
           <ContributionPopup openRequest={popupOpenRequest} />
         </ProfileProvider>
       </ContributionPopupProvider>

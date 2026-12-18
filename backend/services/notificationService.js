@@ -7,14 +7,22 @@ const escapeRegex = require('../utils/escapeRegex');
 
 // Configure web-push with VAPID keys
 if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
+  // Push services accept only a mailto: address or an https URL here, so a
+  // local http FRONTEND_URL falls back to the public site.
+  const frontendUrl = process.env.FRONTEND_URL || '';
   const vapidSubject = process.env.MAIL_FROM_EMAIL
     ? `mailto:${process.env.MAIL_FROM_EMAIL}`
-    : `https://${process.env.FRONTEND_URL || 'localhost'}`;
-  webPush.setVapidDetails(
-    vapidSubject,
-    process.env.VAPID_PUBLIC_KEY,
-    process.env.VAPID_PRIVATE_KEY
-  );
+    : frontendUrl.startsWith('https://') ? frontendUrl : 'https://alumni.nsut.ac.in';
+  try {
+    webPush.setVapidDetails(
+      vapidSubject,
+      process.env.VAPID_PUBLIC_KEY,
+      process.env.VAPID_PRIVATE_KEY
+    );
+  } catch (error) {
+    // A bad push setting must not stop the server; push is just unavailable.
+    console.error('Web push disabled: invalid VAPID settings:', error.message);
+  }
 }
 
 class NotificationService {
@@ -264,8 +272,11 @@ class NotificationService {
             },
             payload,
             {
-              TTL: 60,          // seconds — FCM requires this; 60s = deliver within 1 min or drop
-              urgency: 'normal', // FCM respects this
+              // Keep it queued for 12 hours: a phone in battery saving can be
+              // unreachable for a while, and a 60-second limit dropped those.
+              TTL: 60 * 60 * 12,
+              // Wakes a sleeping phone so it arrives straight away.
+              urgency: 'high',
             }
           );
 
@@ -585,5 +596,15 @@ class NotificationService {
     return { deletedCount: result.deletedCount };
   }
 }
+
+NotificationService.prototype.sendTestPush = async function sendTestPush(userId) {
+  // Push only: nothing is stored in the user's notification list.
+  return this.sendPushNotification({
+    recipient: userId,
+    title: 'Notifications are working',
+    message: 'This is a test from NALUM. You will get messages and updates like this.',
+    actionUrl: '/dashboard',
+  });
+};
 
 module.exports = new NotificationService();
