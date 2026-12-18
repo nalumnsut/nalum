@@ -241,8 +241,8 @@ class NotificationService {
       const payload = JSON.stringify({
         title: notification.title,
         body: notification.message,
-        icon: '/icon-192x192.png',
-        badge: '/badge-72x72.png',
+        icon: '/android-chrome-192x192.png',
+        badge: '/icons/badge-96x96.png',
         data: {
           url: notification.actionUrl || '/',
           notificationId: notification._id,
