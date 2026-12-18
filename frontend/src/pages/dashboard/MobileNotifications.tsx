@@ -1,4 +1,5 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { getPlatform, isStandalone } from "@/lib/pwa";
 import { ArrowLeft, Bell, CheckCheck, Inbox, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -118,12 +119,29 @@ const MobileNotifications = () => {
             <div className="flex items-start gap-3">
               <Bell className="h-5 w-5 text-warning mt-0.5 flex-shrink-0" />
               <div className="flex-1 min-w-0">
-                <h3 className="text-sm font-medium text-foreground mb-1">
-                  Push Notifications Not Supported
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  Your browser doesn't support push notifications. Try using Chrome, Firefox, or Edge on desktop/Android.
-                </p>
+                {getPlatform() === "ios" && !isStandalone() ? (
+                  <>
+                    <h3 className="text-sm font-medium text-foreground mb-1">
+                      Install the app for notifications
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      On iPhone, notifications work in the installed NALUM app.{" "}
+                      <Link to="/install" className="font-medium text-primary underline">
+                        Install it
+                      </Link>
+                      , open it from your Home Screen, then turn notifications on.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <h3 className="text-sm font-medium text-foreground mb-1">
+                      Push Notifications Not Supported
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      Your browser doesn't support push notifications. Try using Chrome, Firefox, or Edge on desktop/Android.
+                    </p>
+                  </>
+                )}
               </div>
             </div>
           </div>

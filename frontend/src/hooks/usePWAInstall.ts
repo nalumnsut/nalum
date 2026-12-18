@@ -1,60 +1,76 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useSyncExternalStore } from "react";
+import {
+  getDeferredPrompt,
+  isStandalone as detectStandalone,
+  promptInstall,
+  subscribeToInstallState,
+  wasInstalledThisSession,
+} from "@/lib/pwa";
 
 const STORAGE_KEY = "pwa_prompt_last_seen";
 const COOLDOWN_DAYS = 30;
 
+interface UsePWAInstallOptions {
+  /** Skip the "dismissed recently" check, e.g. on the /install page. */
+  ignoreCooldown?: boolean;
+}
+
 interface UsePWAInstallReturn {
   canPrompt: boolean;
   isStandalone: boolean;
+  installed: boolean;
   triggerInstall: () => Promise<boolean>;
   dismiss: () => void;
 }
 
-export const usePWAInstall = (): UsePWAInstallReturn => {
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-  const [canPrompt, setCanPrompt] = useState(false);
-
-  // Check if already running as installed PWA
-  const isStandalone =
-    window.matchMedia("(display-mode: standalone)").matches ||
-    (window.navigator as any).standalone === true;
-
-  // Check cooldown
-  const isWithinCooldown = (): boolean => {
+const readLastSeen = (): number | null => {
+  try {
     const last = localStorage.getItem(STORAGE_KEY);
-    if (!last) return false;
-    const diff = Date.now() - parseInt(last, 10);
-    return diff < COOLDOWN_DAYS * 24 * 60 * 60 * 1000;
-  };
+    return last ? parseInt(last, 10) : null;
+  } catch {
+    return null;
+  }
+};
+
+const markSeen = () => {
+  try {
+    localStorage.setItem(STORAGE_KEY, String(Date.now()));
+  } catch {
+    // Storage can be unavailable (private mode); the prompt just shows again.
+  }
+};
+
+const isWithinCooldown = (): boolean => {
+  const last = readLastSeen();
+  if (!last) return false;
+  return Date.now() - last < COOLDOWN_DAYS * 24 * 60 * 60 * 1000;
+};
+
+export const usePWAInstall = ({ ignoreCooldown = false }: UsePWAInstallOptions = {}): UsePWAInstallReturn => {
+  const deferredPrompt = useSyncExternalStore(subscribeToInstallState, getDeferredPrompt);
+  const installed = useSyncExternalStore(subscribeToInstallState, wasInstalledThisSession);
+  const [dismissed, setDismissed] = useState(() => !ignoreCooldown && isWithinCooldown());
+  const [isStandalone, setIsStandalone] = useState(detectStandalone);
 
   useEffect(() => {
-    if (isStandalone || isWithinCooldown()) return;
-
-    const handler = (e: Event) => {
-      e.preventDefault(); // don't show browser's default mini-bar
-      setDeferredPrompt(e);
-      setCanPrompt(true);
-    };
-
-    window.addEventListener("beforeinstallprompt", handler);
-    return () => window.removeEventListener("beforeinstallprompt", handler);
-  }, [isStandalone]);
-
-  const triggerInstall = useCallback(async (): Promise<boolean> => {
-    if (!deferredPrompt) return false;
-    deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    setDeferredPrompt(null);
-    setCanPrompt(false);
-    localStorage.setItem(STORAGE_KEY, String(Date.now()));
-    return outcome === "accepted";
-  }, [deferredPrompt]);
-
-  const dismiss = useCallback(() => {
-    setCanPrompt(false);
-    setDeferredPrompt(null);
-    localStorage.setItem(STORAGE_KEY, String(Date.now()));
+    const query = window.matchMedia("(display-mode: standalone)");
+    const update = () => setIsStandalone(detectStandalone());
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
   }, []);
 
-  return { canPrompt, isStandalone, triggerInstall, dismiss };
+  const canPrompt = !!deferredPrompt && !isStandalone && !dismissed;
+
+  const triggerInstall = useCallback(async (): Promise<boolean> => {
+    const accepted = await promptInstall();
+    markSeen();
+    return accepted;
+  }, []);
+
+  const dismiss = useCallback(() => {
+    setDismissed(true);
+    markSeen();
+  }, []);
+
+  return { canPrompt, isStandalone, installed, triggerInstall, dismiss };
 };
