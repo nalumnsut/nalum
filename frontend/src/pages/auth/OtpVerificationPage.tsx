@@ -41,10 +41,11 @@ const OtpVerificationPage = () => {
       // Auto-login: set auth context with the tokens from verification
       setAuth(authData.access_token, authData.user);
 
-      // Auto-redirect to profile form after a brief success message
+      // Auto-redirect to profile form (or dashboard if profile already completed) after a brief success message
+      const targetPath = authData.user.profileCompleted ? "/dashboard" : "/profile-form";
       setIsRedirecting(true);
       setTimeout(() => {
-        navigate("/profile-form", { replace: true });
+        navigate(targetPath, { replace: true });
       }, 1500);
     }
   };

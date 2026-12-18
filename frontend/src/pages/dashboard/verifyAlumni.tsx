@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { Navigate } from "react-router-dom";
+import { useState, useEffect, useRef } from "react";
+import { Navigate, useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +28,7 @@ import { useProfile } from "@/context/ProfileContext";
 import { AxiosError } from "axios";
 import { BRANCHES } from "@/constants/branches";
 import BatchYearSelect from "@/components/BatchYearSelect";
+import { getInviteToken, clearInviteToken } from "@/lib/qrInvite";
 
 interface VerificationStatus {
   verified_alumni: boolean;
@@ -41,8 +42,11 @@ interface ApiErrorResponse {
 }
 
 const VerifyAlumni = () => {
-  const { accessToken, refreshUser, user, isLoading: isAuthLoading, logout } = useAuth();
+  const { accessToken, refreshUser, setAuth, user, isLoading: isAuthLoading, logout } = useAuth();
   const { profile } = useProfile();
+  const navigate = useNavigate();
+  const qrAttemptedRef = useRef(false);
+  const [isVerifyingQr, setIsVerifyingQr] = useState(false);
 
   const [activeMethod, setActiveMethod] = useState<"code" | "manual" | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -75,6 +79,49 @@ const VerifyAlumni = () => {
     if (profile.social_media?.linkedin) setContactLinkedIn(profile.social_media.linkedin);
   }, [profile]);
 
+  // Auto-submit QR invitation verification if inviteToken exists for an unverified alumnus
+  useEffect(() => {
+    if (qrAttemptedRef.current) return;
+    if (isAuthLoading || !accessToken || !user) return;
+    if (user.role !== "alumni" || user.verified_alumni) return;
+
+    const inviteToken = getInviteToken();
+    if (!inviteToken) return;
+
+    qrAttemptedRef.current = true;
+    setIsVerifyingQr(true);
+
+    const verifyWithQr = async () => {
+      try {
+        const response = await api.post(
+          "/alumni/verify-qr",
+          { inviteToken },
+          { headers: { Authorization: `Bearer ${accessToken}` } }
+        );
+
+        if (response.data?.verified_alumni === true) {
+          clearInviteToken();
+          setAuth(accessToken, { ...user, verified_alumni: true });
+          toast.success("🎉 Alumni status verified successfully!");
+          navigate("/dashboard", { replace: true });
+          return;
+        }
+
+        toast.error(response.data?.message || "QR verification could not be completed. Please verify manually.");
+      } catch (error) {
+        const axiosError = error as AxiosError<ApiErrorResponse>;
+        toast.error(
+          axiosError.response?.data?.message ||
+            "Invalid or expired QR invitation. Please verify manually."
+        );
+      } finally {
+        setIsVerifyingQr(false);
+      }
+    };
+
+    verifyWithQr();
+  }, [isAuthLoading, accessToken, user, setAuth, navigate]);
+
   // Check verification status on mount and poll every 5 seconds
   useEffect(() => {
     const checkStatus = async () => {
@@ -90,7 +137,7 @@ const VerifyAlumni = () => {
         }
       } catch (error) {
         console.error("Error checking verification status:", error);
-        if (isCheckingStatus) {
+        if (isCheckingStatus || isVerifyingQr) {
           toast.error("Failed to check verification status");
         }
       } finally {
@@ -211,7 +258,7 @@ const VerifyAlumni = () => {
 
   let content: React.ReactNode;
 
-  if (isCheckingStatus) {
+  if (isCheckingStatus || isVerifyingQr) {
     content = (
       <div className="flex items-center justify-center py-32">
         <div className="text-center">

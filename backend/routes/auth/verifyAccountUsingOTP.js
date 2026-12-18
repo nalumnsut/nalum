@@ -3,9 +3,13 @@ const router = express.Router();
 const otpController = require("../../controllers/otp.controller.js");
 const userController = require("../../controllers/user.controller.js");
 const sessions = require("../../controllers/session.controller.js");
+const VerificationQueue = require("../../models/verificationQueue.model.js");
+const { validateQrInvite } = require("../../utils/qrInvite.js");
+const { invalidateAlumniMapCache } = require("../../config/cacheKeys.js");
+
 
 router.post("/", async (req, res) => {
-  const { email, otp } = req.body;
+  const { email, otp, inviteToken } = req.body;
   if (!email || !otp) {
     return res.status(400).json({ error: true, code: 400, message: "Email and OTP are required" });
   }
@@ -33,6 +37,47 @@ router.post("/", async (req, res) => {
 
   // Optionally, delete the OTP after successful verification
   await otpController.remove(email, otp);
+
+  // Optional QR event verification (only AFTER OTP email verification succeeds)
+  let verifiedAlumni = user.data.verified_alumni;
+  if (inviteToken && user.data.role === "alumni") {
+    const validation = validateQrInvite(inviteToken);
+
+    if (validation.valid) {
+      const wasAlreadyVerified = user.data.verified_alumni === true;
+      if (!wasAlreadyVerified) {
+        const qrUpdate = await userController.update(email, {
+          verified_alumni: true,
+        });
+        if (!qrUpdate.error) {
+          verifiedAlumni = true;
+        }
+      } else {
+        verifiedAlumni = true;
+      }
+
+      if (verifiedAlumni) {
+        await VerificationQueue.deleteMany({ user: user.data._id });
+
+        try {
+          await invalidateAlumniMapCache();
+        } catch (cacheErr) {
+          console.error("[verifyOTP] Cache invalidation failed:", cacheErr.message);
+        }
+
+        console.info(
+          JSON.stringify({
+            event: "NSUT_ALUMNI_MEET_2026",
+            action: "qr_verification_success",
+            method: "qr_invitation_otp",
+            userId: String(user.data._id),
+            alreadyVerified: wasAlreadyVerified,
+            timestamp: new Date().toISOString(),
+          })
+        );
+      }
+    }
+  }
 
   // Auto-login: create a session and return tokens so the user doesn't need to sign in manually
   const sessionData = await sessions.getOrCreate(email, user.data._id);
@@ -74,7 +119,7 @@ router.post("/", async (req, res) => {
         role: user.data.role,
         email_verified: true,
         profileCompleted: user.data.profileCompleted,
-        verified_alumni: user.data.verified_alumni,
+        verified_alumni: verifiedAlumni,
       },
     },
   });
