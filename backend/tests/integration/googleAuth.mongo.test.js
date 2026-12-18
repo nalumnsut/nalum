@@ -94,8 +94,8 @@ describe("POST /api/auth/google", () => {
       .post("/api/auth/google")
       .send({ credential: "id-token", role: "alumni" });
 
-    expect(res.status).toBe(500);
-    expect(res.body).toEqual({ error: true, message: "Authentication failed" });
+    expect(res.status).toBe(401);
+    expect(res.body).toEqual({ error: true, message: "Invalid or expired Google token" });
     await expect(Session.countDocuments()).resolves.toBe(0);
     await expect(User.countDocuments()).resolves.toBe(0);
   });
