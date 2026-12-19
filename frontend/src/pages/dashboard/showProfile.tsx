@@ -1,6 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Loader2, Pencil, PenLine } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { canCreatePosts } from "@/lib/permissions";
 import { useProfile } from "@/context/ProfileContext";
 import ProfileView from "@/components/profile/ProfileView";
 import MyPostsPanel from "@/components/posts/MyPostsPanel";
@@ -8,6 +10,7 @@ import MyPostsPanel from "@/components/posts/MyPostsPanel";
 const ShowProfile = () => {
   const navigate = useNavigate();
   const { profile, isLoading } = useProfile();
+  const { user } = useAuth();
 
   if (isLoading) {
     return (
@@ -79,9 +82,11 @@ const ShowProfile = () => {
       }
     >
       {/* My Posts lives on the profile only on mobile — desktop has its own page. */}
-      <div className="md:hidden pt-4 border-t border-border">
-        <MyPostsPanel embedded />
-      </div>
+      {canCreatePosts(user?.role) && (
+        <div className="md:hidden pt-4 border-t border-border">
+          <MyPostsPanel embedded />
+        </div>
+      )}
     </ProfileView>
   );
 };

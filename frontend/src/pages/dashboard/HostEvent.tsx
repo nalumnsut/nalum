@@ -1,16 +1,23 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { Calendar, Loader2 } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowLeft, Calendar, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Glyph } from "@/components/dashboard/Glyph";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { EventForm } from "@/components/events/EventForm";
+import { useAuth } from "@/context/AuthContext";
 import api from "@/lib/api";
+import { canHostEvents } from "@/lib/permissions";
 
 const HostEvent = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const canHost = canHostEvents(user?.role);
   const [hostingAllowed, setHostingAllowed] = useState(true);
   const [checkingHosting, setCheckingHosting] = useState(true);
 
   useEffect(() => {
+    if (!canHost) return;
     api
       .get("/events/hosting-allowed")
       .then((res) => {
@@ -18,7 +25,30 @@ const HostEvent = () => {
       })
       .catch((error) => console.error("Error checking hosting status:", error))
       .finally(() => setCheckingHosting(false));
-  }, []);
+  }, [canHost]);
+
+  // Reachable by URL: say so up front instead of after the form is filled in.
+  if (!canHost) {
+    return (
+      <div className="mx-auto max-w-2xl py-8">
+        <EmptyState
+          icon={
+            <span className="mx-auto flex justify-center">
+              <Glyph name="events" size={40} />
+            </span>
+          }
+          title="Hosting is limited for now"
+          description="Events can currently be hosted by alumni and faculty."
+          action={
+            <Link to="/dashboard/events" className="btn-ink">
+              <ArrowLeft className="h-4 w-4" />
+              Back to Events
+            </Link>
+          }
+        />
+      </div>
+    );
+  }
 
   if (checkingHosting) {
     return (

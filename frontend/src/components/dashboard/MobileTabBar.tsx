@@ -7,11 +7,12 @@ import {
   DrawerDescription,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { CREATE_ITEMS } from "@/components/dashboard/createItems";
+import { createItemsFor } from "@/components/dashboard/createItems";
 import { PreloadLink } from "@/components/PreloadLink";
 import { Glyph, GlyphName } from "@/components/dashboard/Glyph";
 import UserAvatar from "@/components/UserAvatar";
 import ProfileMenu from "@/components/ProfileMenu";
+import { useAuth } from "@/context/AuthContext";
 import { useProfile } from "@/context/ProfileContext";
 import { cn } from "@/lib/utils";
 
@@ -34,6 +35,7 @@ interface Tab {
 export const MobileTabBar = ({ unreadMessages, pendingRequests }: MobileTabBarProps) => {
   const location = useLocation();
   const { profile } = useProfile();
+  const { user } = useAuth();
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const navigate = useNavigate();
@@ -130,7 +132,7 @@ export const MobileTabBar = ({ unreadMessages, pendingRequests }: MobileTabBarPr
         </button>
       </div>
 
-      {/* The + opens the same three choices as Home's Create menu. */}
+      {/* The + opens the same choices as Home's Create menu. */}
       <Drawer open={isCreateOpen} onOpenChange={setIsCreateOpen}>
         <DrawerContent className="rounded-t-[28px] border-0 px-3 pb-[max(16px,env(safe-area-inset-bottom))] md:hidden">
           <div className="px-2 pb-2 pt-3">
@@ -140,7 +142,7 @@ export const MobileTabBar = ({ unreadMessages, pendingRequests }: MobileTabBarPr
             </DrawerDescription>
           </div>
           <ul className="flex flex-col gap-1.5">
-            {CREATE_ITEMS.map(({ to, icon: Icon, label, hint }) => (
+            {createItemsFor(user?.role).map(({ to, icon: Icon, label, hint }) => (
               <li key={to}>
                 <button
                   type="button"

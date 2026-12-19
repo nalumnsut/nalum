@@ -5,6 +5,7 @@ import UserAvatar from "@/components/UserAvatar";
 import { useProfile } from "@/context/ProfileContext";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
+import { canCreatePosts, canHostEvents } from "@/lib/permissions";
 import { useContributionPopup } from "@/context/ContributionPopupContext";
 
 interface ProfileMenuProps {
@@ -19,10 +20,8 @@ const ProfileMenu = ({ isOpen, onClose }: ProfileMenuProps) => {
   
   if (!profile?.user) return null;
 
-  const canCreate = ["alumni", "faculty", "admin"].includes(
-    user?.role ?? profile.user.role ?? ""
-  );
-  const isAlumni = (user?.role ?? profile.user.role) === "alumni";
+  const role = user?.role ?? profile.user.role;
+  const isAlumni = role === "alumni";
 
   // The tab bar only fits four destinations, so the rest live here.
   const menuItems = [
@@ -37,14 +36,14 @@ const ProfileMenu = ({ isOpen, onClose }: ProfileMenuProps) => {
       icon: FileText,
       label: "My Posts",
       href: "/dashboard/posts?tab=my",
-      show: canCreate,
+      show: canCreatePosts(role),
       description: "Manage your posts",
     },
     {
       icon: Calendar,
       label: "My Events",
       href: "/dashboard/events?tab=my",
-      show: canCreate,
+      show: canHostEvents(role),
       description: "Manage your events",
     },
     {

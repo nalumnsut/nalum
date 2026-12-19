@@ -21,9 +21,15 @@ const EditEvent = () => {
     if (!eventId) return;
 
     setLoading(true);
-    api
-      .get(`/events/${eventId}`)
-      .then((res) => {
+    // The server refuses edits while hosting is switched off, so check first.
+    // If the check itself fails, carry on: the save will report any problem.
+    const hosting = api
+      .get("/events/hosting-allowed")
+      .then((res) => res.data?.data?.allowed !== false)
+      .catch(() => true);
+
+    Promise.all([api.get(`/events/${eventId}`), hosting])
+      .then(([res, hostingAllowed]) => {
         if (!res.data.success) {
           setError("This event could not be loaded.");
           return;
@@ -33,6 +39,10 @@ const EditEvent = () => {
         const record = res.data.data as EventRecord;
         if (user?.email && record.creator_email !== user.email) {
           setError("You can only edit events that you host.");
+          return;
+        }
+        if (!hostingAllowed) {
+          setError("Administrators have paused event hosting, so events can't be edited right now.");
           return;
         }
         setEvent(record);

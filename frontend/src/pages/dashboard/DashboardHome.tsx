@@ -27,11 +27,6 @@ const DashboardHome = () => {
   const [isScrolled, setIsScrolled] = useState(false);
 
   const now = new Date();
-  const today = now.toLocaleDateString("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
 
   useEffect(() => {
     const scrollEl = headerRef.current?.closest("main");
@@ -56,8 +51,7 @@ const DashboardHome = () => {
       >
         <FadeIn className="flex flex-wrap items-end justify-between gap-5">
           <div className="min-w-0">
-            <p className="text-[13px] font-medium text-muted-foreground">{today}</p>
-            <h1 className="mt-1 dash-h1">
+            <h1 className="dash-h1">
               {partOfDay(now.getHours())}, {givenName(user?.name)}
             </h1>
           </div>

@@ -179,7 +179,7 @@ export const MyEventsPanel = () => {
       {!hostingAllowed && (
         <div className="rounded-[18px] border border-warning/30 bg-warning-subtle p-4 text-[13px] text-foreground">
           Event hosting is temporarily disabled by administrators. You can still
-          manage the events you have already submitted.
+          view or delete your events, but edits are paused too.
         </div>
       )}
 
@@ -262,13 +262,15 @@ export const MyEventsPanel = () => {
                         {event.rejection_reason ||
                           "No specific reason was provided. Please review your details and resubmit."}
                       </p>
-                      <button
-                        type="button"
-                        className="btn-ink mt-2.5"
-                        onClick={() => navigate(editPath)}
-                      >
-                        Edit and resubmit
-                      </button>
+                      {hostingAllowed && (
+                        <button
+                          type="button"
+                          className="btn-ink mt-2.5"
+                          onClick={() => navigate(editPath)}
+                        >
+                          Edit and resubmit
+                        </button>
+                      )}
                     </>
                   )}
                 </div>
@@ -284,7 +286,7 @@ export const MyEventsPanel = () => {
                       View
                     </button>
                   )}
-                  {!needsAction && (
+                  {!needsAction && hostingAllowed && (
                     <button
                       type="button"
                       className="btn-gl"
@@ -322,14 +324,16 @@ export const MyEventsPanel = () => {
                         View
                       </DropdownMenuItem>
                     )}
-                    <DropdownMenuItem
-                      className="gap-2.5 rounded-xl py-2.5"
-                      onSelect={() => navigate(editPath)}
-                    >
-                      <Pencil className="h-4 w-4" />
-                      {needsAction ? "Edit and resubmit" : "Edit"}
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
+                    {hostingAllowed && (
+                      <DropdownMenuItem
+                        className="gap-2.5 rounded-xl py-2.5"
+                        onSelect={() => navigate(editPath)}
+                      >
+                        <Pencil className="h-4 w-4" />
+                        {needsAction ? "Edit and resubmit" : "Edit"}
+                      </DropdownMenuItem>
+                    )}
+                    {(canView || hostingAllowed) && <DropdownMenuSeparator />}
                     <DropdownMenuItem
                       className="gap-2.5 rounded-xl py-2.5 text-destructive focus:text-destructive"
                       onSelect={() => setDeleteTarget(event)}

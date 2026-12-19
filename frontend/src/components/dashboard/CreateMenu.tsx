@@ -1,6 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import { ChevronDown, Plus } from "lucide-react";
-import { CREATE_ITEMS } from "@/components/dashboard/createItems";
+import { createItemsFor } from "@/components/dashboard/createItems";
+import { PreloadLink } from "@/components/PreloadLink";
+import { useAuth } from "@/context/AuthContext";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,8 +13,21 @@ import {
 
 // The one "make something" entry point: a lit-ink button that opens a short
 // menu, so Home doesn't carry a separate button per thing you can create.
+// Roles with a single option get it as a plain button, not a menu of one.
 export const CreateMenu = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const items = createItemsFor(user?.role);
+
+  if (items.length === 1) {
+    const { to, icon: Icon, label } = items[0];
+    return (
+      <PreloadLink to={to} className="btn-ink">
+        <Icon className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
+        {label}
+      </PreloadLink>
+    );
+  }
 
   return (
     <DropdownMenu>
@@ -22,7 +37,7 @@ export const CreateMenu = () => {
         <ChevronDown className="h-3.5 w-3.5 opacity-70" strokeWidth={2.4} aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={8} className="w-64 rounded-2xl p-1.5">
-        {CREATE_ITEMS.map(({ to, icon: Icon, label, hint }) => (
+        {items.map(({ to, icon: Icon, label, hint }) => (
           <DropdownMenuItem
             key={to}
             onSelect={() => navigate(to)}

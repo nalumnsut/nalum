@@ -246,6 +246,7 @@ Plus Jakarta Sans. The Tailwind font sizes read CSS variables, which `.theme-gra
 ### Layout & spacing
 
 - **Desktop:** the sidebar sits on the ground; content is a white sheet that runs to the right and bottom edges of the window, with a 12px gap only on its top and left, and only its top-left corner rounded (`rounded-tl-sheet`, 28px). Content padding `px-8 pt-7`, max width 1240px, set once by the layout. **Pages must not add their own `mx-auto max-w-*` wrapper.** A left-aligned readable max width on a form column is fine.
+- **Brand title:** "NSUT Alumni" beside the logo, with the **N** and **Alum** in `text-vermilion`; no subtext.
 - **Phone:** `px-4`, a compact header (logo, search, bell), and the floating tab bar. The layout pads the bottom (`pb-40`) and draws a fade in the card colour behind the bar, so content never hides under it. Anything sticky at the bottom on phones sits at `bottom-[92px]`.
   - The tab bar's + is the only Create entry on phones; Home hides Find people and Create below `md`.
   - The tab bar has four destinations (Home, Network, Events, Messages). Posts, Study resources and Help desk are in the profile menu (tap the avatar).
@@ -253,7 +254,7 @@ Plus Jakarta Sans. The Tailwind font sizes read CSS variables, which `.theme-gra
   - Rows with two text actions (connection requests) put the actions on their own full-width row under the name below `sm`. Page tabs (`segmented`) stretch to full width below `sm`.
   - A profile header is centred on phones and left-aligned from `sm`.
 - **Rhythm:** 24–28px between page sections, 12–16px inside a group, 8–10px between related controls.
-- **Home:** header row (date, greeting, Find people, Create). Below it, the main column holds At a glance and then Community; the right rail (260–320px) holds People you may know and Coming up. The rail drops below the feed when there isn't room.
+- **Home:** header row (greeting, Find people, Create). Below it, the main column holds At a glance and then Community; the right rail (260–320px) holds People you may know and Coming up. The rail drops below the feed when there isn't room.
 - **Events list:** on `xl` and up it is master–detail, as in the mock: the list on the left, the selected event in a `StickyRail` preview on the right (`EventPreview`), with the selected row tinted `--g-soft`. Below `xl` a row opens the event page.
 - **Network cards:** a 64px avatar beside the name (two lines max), class line and a small role tag; facts and skills below a hairline.
 - **Two-column pages** (home, post, event, profile): the side column is always `StickyRail` (`components/dashboard/StickyRail.tsx`), never a bare `<aside>`. It pins below the top (or a sticky page header, via `offset`) so a long main column never leaves an empty column beside it, scrolls on its own when taller than the screen, and swallows the wheel while pinned, so scrolling over it never moves the feed. Below `lg` (or when it wraps under the main column) it is a plain block.
@@ -272,7 +273,8 @@ Plus Jakarta Sans. The Tailwind font sizes read CSS variables, which `.theme-gra
   - `btn-accent`: highlight, vermilion; at most one per screen.
   - `btn-icon`: makes any of them a 40px circle.
   - The shadcn default `<Button>` renders as `btn-ink` inside the dashboard.
-- **Create:** a `btn-ink` "+ Create ⌄" dropdown on Home (`CreateMenu`). On phones, the tab bar's + opens the same items as a bottom sheet. Both read from `components/dashboard/createItems.ts`.
+- **Create:** a `btn-ink` "+ Create ⌄" dropdown on Home (`CreateMenu`). On phones, the tab bar's + opens the same items as a bottom sheet. Both call `createItemsFor(role)` in `components/dashboard/createItems.ts`, which drops what the role can't do; with one item left, Home shows it as a plain `btn-ink` button.
+- **Role-gated actions:** never offer an action the server will refuse. Check `canCreatePosts` / `canHostEvents` in `lib/permissions.ts` (students can do neither, admins can't host) instead of listing roles inline. The page behind the action shows an empty state explaining who can use it, since it can still be opened by URL.
 - **Chips:** `chip` (h-9) for filters. Ghost (hairline) when off, flat ink when on, via `aria-pressed`, `aria-checked` or `aria-selected`. Rows of chips scroll sideways on phones (`overflow-x-auto scrollbar-hide`, bleeding to the screen edge).
 - **Segmented:** `segmented` for 2–3 views of one page (Discover / My network / Requests, Upcoming / Hosted by you). Grey track, white raised thumb. The on-state is read from `aria-selected`, `aria-pressed`, `aria-checked`, `aria-current="page"`, `data-state="active"` or `.is-on` on the direct child.
 - **Tags:** `tag` (h-6, `#F4F4F1`) for skills, post tags and event types.

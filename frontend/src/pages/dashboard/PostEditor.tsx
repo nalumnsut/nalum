@@ -10,6 +10,7 @@ import PostComposer, {
 } from "@/components/posts/PostComposer";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { canCreatePosts } from "@/lib/permissions";
 import { apiErrorMessage } from "@/lib/utils";
 import { trackEvent, trackFormSubmit } from "@/lib/analytics";
 
@@ -30,7 +31,7 @@ export default function PostEditor({ mode }: PostEditorProps) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [initial, setInitial] = useState<PostComposerInitial | undefined>(undefined);
 
-  const canPost = ["alumni", "admin", "faculty"].includes(user?.role ?? "");
+  const canPost = canCreatePosts(user?.role);
   const isAdmin = user?.role === "admin";
   const [isOwnPost, setIsOwnPost] = useState(true);
 

@@ -18,6 +18,7 @@ import { DURATION, SPRING, popVariants, switchVariants } from "@/lib/motion";
 import { BASE_URL } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
+import { canHostEvents } from "@/lib/permissions";
 import { EVENT_TYPES, EVENT_TYPE_LABELS } from "@/constants/eventTypes";
 import { EventRecord } from "@/lib/events";
 
@@ -45,7 +46,7 @@ export default function Events() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Only alumni and faculty can host, so only they get the My Events half.
-  const canHost = ["alumni", "faculty"].includes(user?.role ?? "");
+  const canHost = canHostEvents(user?.role);
   const tab: Tab = canHost && searchParams.get("tab") === "my" ? "my" : "all";
 
   const [events, setEvents] = useState<EventRecord[]>([]);

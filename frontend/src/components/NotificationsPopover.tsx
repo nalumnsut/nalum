@@ -205,7 +205,7 @@ const NotificationsPopover = () => {
       <div
         className="cursor-pointer rounded-2xl px-3 py-2.5 transition-colors hover:bg-[var(--g-soft)]"
         onClick={() => {
-          navigate(sent ? `/dashboard/profile/${person._id}` : `/dashboard/alumni/${person._id}`);
+          navigate(`/dashboard/alumni/${person._id}`);
           setIsOpen(false);
         }}
       >

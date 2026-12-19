@@ -15,6 +15,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import PostCard from "@/components/posts/PostCard";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { canCreatePosts } from "@/lib/permissions";
 import { SPRING, chipEntrance, popVariants } from "@/lib/motion";
 import { PostRecord, PostStatus, toPlainText } from "@/lib/posts";
 import { apiErrorMessage } from "@/lib/utils";
@@ -48,7 +49,7 @@ export const MyPostsPanel = ({ embedded, action }: MyPostsPanelProps) => {
   const [deleteTarget, setDeleteTarget] = useState<PostRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const canPost = ["alumni", "admin", "faculty"].includes(user?.role ?? "");
+  const canPost = canCreatePosts(user?.role);
 
   const fetchMyPosts = useCallback(async () => {
     setLoading(true);

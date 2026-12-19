@@ -218,7 +218,7 @@ export const CommunityPostsPanel = ({
           description={
             query || activeTag
               ? "Try a different search term or clear the topic filter."
-              : "Be the first to share an update with the alumni network."
+              : "Updates from the alumni network will show up here."
           }
         />
       ) : (

@@ -60,7 +60,7 @@ export const RecentPostsCard = () => {
             <p className="mt-1 text-body-sm text-muted-foreground">
               {isError
                 ? "Try again in a moment."
-                : "Be the first to share an update with the alumni network."}
+                : "Updates from the alumni network will show up here."}
             </p>
           </div>
         ) : (

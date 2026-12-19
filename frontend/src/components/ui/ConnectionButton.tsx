@@ -18,7 +18,8 @@ const STATE =
   "inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-4 text-[13.5px] font-bold";
 
 // One control for every connection state:
-// Connect (lit ink) → Request sent (grey) → Connected (soft vermilion) + Message.
+// Connect (lit ink) → Request pending (grey; the API doesn't say who sent it)
+// → Connected (soft vermilion) + Message.
 export const ConnectionButton = ({
   status = "not_connected",
   userId,
@@ -58,7 +59,7 @@ export const ConnectionButton = ({
     return (
       <span className={cn(STATE, width, "w-full bg-[var(--g-tonal)] text-muted-foreground")}>
         <Clock3 className="h-[15px] w-[15px]" aria-hidden="true" />
-        Request sent
+        Request pending
       </span>
     );
   }

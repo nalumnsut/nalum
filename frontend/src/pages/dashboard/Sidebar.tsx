@@ -83,13 +83,8 @@ const Sidebar = ({ onNavigate }: SidebarProps) => {
         className="flex items-center gap-2.5 px-2"
       >
         <img src={nsutLogo} alt="" className="h-9 w-9" />
-        <span className="leading-none">
-          <span className="block text-[19px] font-extrabold tracking-[-0.03em] text-foreground">
-            NSUT Alumni
-          </span>
-          <span className="mt-1 block text-[11.5px] font-medium text-muted-foreground">
-            Alumni network
-          </span>
+        <span className="text-[19px] font-extrabold leading-none tracking-[-0.03em] text-foreground">
+          <span className="text-vermilion">N</span>SUT <span className="text-vermilion">Alum</span>ni
         </span>
       </PreloadLink>
 

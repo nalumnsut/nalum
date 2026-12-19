@@ -25,7 +25,7 @@ const Header = () => {
       <PreloadLink to="/dashboard" className="flex shrink-0 items-center gap-2">
         <img src={nsutLogo} alt="" width={28} height={28} className="h-7 w-7" />
         <span className="text-[17px] font-extrabold tracking-[-0.03em] text-foreground">
-          NSUT Alumni
+          <span className="text-vermilion">N</span>SUT <span className="text-vermilion">Alum</span>ni
         </span>
       </PreloadLink>
 

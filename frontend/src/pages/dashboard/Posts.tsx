@@ -6,6 +6,7 @@ import { FadeIn } from "@/components/ui/motion";
 import CommunityPostsPanel from "@/components/posts/CommunityPostsPanel";
 import MyPostsPanel from "@/components/posts/MyPostsPanel";
 import { useAuth } from "@/context/AuthContext";
+import { canCreatePosts } from "@/lib/permissions";
 import { DURATION, SPRING, popVariants, switchVariants } from "@/lib/motion";
 
 type Tab = "all" | "my";
@@ -20,7 +21,7 @@ export default function Posts() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Only alumni, faculty (and admins) can publish, so only they get the My Posts half.
-  const canPost = ["alumni", "admin", "faculty"].includes(user?.role ?? "");
+  const canPost = canCreatePosts(user?.role);
   const tab: Tab = canPost && searchParams.get("tab") === "my" ? "my" : "all";
 
   const setTab = (next: Tab) => {

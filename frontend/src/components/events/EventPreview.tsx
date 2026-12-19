@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 import { Glyph } from "@/components/dashboard/Glyph";
 import { HostBlock, TimingChip } from "@/components/events/EventBits";
+import { BASE_URL } from "@/lib/constants";
 import { eventTypeLabel } from "@/constants/eventTypes";
 import {
   EVENT_TYPE_GLYPH,
@@ -99,7 +100,7 @@ export const EventPreview = ({
       >
         {event.image_url && (
           <img
-            src={event.image_url}
+            src={`${BASE_URL}${event.image_url}`}
             alt=""
             className="mb-4 aspect-[3/1] w-full rounded-[18px] object-cover"
           />
