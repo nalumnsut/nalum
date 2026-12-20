@@ -1,5 +1,12 @@
-import { Bell, Loader2 } from "lucide-react";
-import { NotificationFilter, NotificationGroups, NotificationEmpty } from "@/components/NotificationList";
+import { Link, useNavigate } from "react-router-dom";
+import { getPlatform, isStandalone } from "@/lib/pwa";
+import { ArrowLeft, Bell, CheckCheck, Inbox, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  NotificationFilter,
+  NotificationEmpty,
+  NotificationGroups
+} from "@/components/NotificationList";
 import { useNotifications } from "@/context/NotificationContext";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { toast } from "sonner";
@@ -100,29 +107,80 @@ const MobileNotifications = () => {
         <NotificationFilter value={filter} onChange={setFilter} unreadCount={unreadCount} />
       </div>
 
-      {!isSupported() && (
-        <div className="mt-3 flex items-start gap-3 rounded-2xl bg-[var(--g-soft)] p-3">
-          <Bell className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-          <p className="text-[12.5px] text-muted-foreground">Your browser doesn't support push notifications.</p>
-        </div>
-      )}
-      {permission === 'denied' && (
-        <div className="mt-3 flex items-start gap-3 rounded-2xl bg-[var(--g-soft)] p-3">
-          <Bell className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
-          <p className="text-[12.5px] text-muted-foreground">
-            Push notifications are blocked. Allow notifications for this site in your browser settings, then refresh.
-          </p>
-        </div>
-      )}
-      {showPushPrompt && (
-        <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-[var(--g-soft)] p-3">
-          <p className="text-[12.5px] text-foreground">Get push alerts even when the app is closed.</p>
-          <div className="flex gap-2">
-            <button onClick={handleEnablePush} className="btn-ink h-8 px-3 text-[12.5px]">Enable</button>
-            <button onClick={() => setShowPushPrompt(false)} className="btn-gl h-8 px-3 text-[12.5px]">Later</button>
+      {/* Content - Below header */}
+      <div className="flex-1 overflow-hidden mt-16">
+        {/* Push Notification Status Banner (for debugging) */}
+        {!isSupported() && (
+          <div className="mx-4 mt-4 p-4 bg-warning-subtle border border-warning/30 rounded-lg">
+            <div className="flex items-start gap-3">
+              <Bell className="h-5 w-5 text-warning mt-0.5 flex-shrink-0" />
+              <div className="flex-1 min-w-0">
+                {getPlatform() === "ios" && !isStandalone() ? (
+                  <>
+                    <h3 className="text-sm font-medium text-foreground mb-1">
+                      Install the app for notifications
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      On iPhone, notifications work in the installed NALUM app.{" "}
+                      <Link to="/install" className="font-medium text-primary underline">
+                        Install it
+                      </Link>
+                      , open it from your Home Screen, then turn notifications on.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <h3 className="text-sm font-medium text-foreground mb-1">
+                      Push Notifications Not Supported
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      Your browser doesn't support push notifications. Try using Chrome, Firefox, or Edge on desktop/Android.
+                    </p>
+                  </>
+                )}
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+
+        {permission === 'denied' && (
+          <div className="mx-4 mt-4 p-4 bg-destructive/10 border border-destructive/30 rounded-lg">
+            <div className="flex items-start gap-3">
+              <Bell className="h-5 w-5 text-destructive mt-0.5 flex-shrink-0" />
+              <div className="flex-1 min-w-0">
+                <h3 className="text-sm font-medium text-foreground mb-1">
+                  Push Notifications Blocked
+                </h3>
+                <p className="text-xs text-muted-foreground mb-2">
+                  You've blocked push notifications for this site. To enable them:
+                </p>
+                <ol className="text-xs text-muted-foreground list-decimal list-inside space-y-1">
+                  <li>Click the lock icon in your browser's address bar</li>
+                  <li>Find "Notifications" in the permissions</li>
+                  <li>Change it to "Allow"</li>
+                  <li>Refresh this page</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {permission === 'granted' && (
+          <div className="mx-4 mt-4 p-4 bg-success-subtle border border-success/30 rounded-lg">
+            <div className="flex items-start gap-3">
+              <CheckCheck className="h-5 w-5 text-success mt-0.5 flex-shrink-0" />
+              <div className="flex-1 min-w-0">
+                <h3 className="text-sm font-medium text-foreground mb-1">
+                  Push Notifications Enabled
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  You'll receive push notifications even when the app is closed.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
 
       <div className="-mx-2 mt-1">
         {loading ? (

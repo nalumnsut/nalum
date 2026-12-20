@@ -5,6 +5,7 @@ import Sidebar from "./Sidebar";
 import Header from "./Header";
 import { ProfileProvider, useProfile } from "@/context/ProfileContext";
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
+import PushPrompt from "@/components/PushPrompt";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
 import { GlyphDefs } from "@/components/dashboard/Glyph";
@@ -134,6 +135,7 @@ const DashboardLayout = () => {
         <ProfileProvider>
           <DashboardContent />
           <PWAInstallPrompt />
+          <PushPrompt />
           <ContributionPopup openRequest={popupOpenRequest} />
         </ProfileProvider>
       </ContributionPopupProvider>

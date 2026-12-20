@@ -9,6 +9,7 @@ import {
   loadRoot,
   loadForgotPassword,
   loadResetPassword,
+  loadInstallPage,
 } from "./loaders";
 
 const Root = lazy(loadRoot);
@@ -18,6 +19,7 @@ const OtpVerificationPage = lazy(loadOtpVerificationPage);
 const ProfileForm = lazy(loadProfileForm);
 const ForgotPassword = lazy(loadForgotPassword);
 const ResetPassword = lazy(loadResetPassword);
+const InstallPage = lazy(loadInstallPage);
 
 export function AuthRoutes() {
   return (
@@ -28,6 +30,7 @@ export function AuthRoutes() {
       <Route path="/profile-form" element={<ProtectedRoute><ProfileForm /></ProtectedRoute>} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/install" element={<InstallPage />} />
     </Route>
   );
 }
