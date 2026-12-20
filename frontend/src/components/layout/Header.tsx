@@ -2,9 +2,17 @@ import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { PreloadLink } from "@/components/PreloadLink";
 import { navDropdownPaths, preloadPaths } from "@/lib/preloadRoutes";
+import { useAuth } from "@/context/AuthContext";
 import { useContributionPopup } from "@/context/ContributionPopupContext";
-import { Menu, X } from "lucide-react";
+import { ChevronDown, Menu, X } from "lucide-react";
 import nsutLogo from "@/assets/nsut-logo.svg";
+
+const navItemClass =
+  "relative whitespace-nowrap py-1 text-[15px] xl:text-base font-medium text-gray-800 transition-colors hover:text-nsut-maroon focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nsut-maroon focus-visible:ring-offset-4 rounded-sm";
+const loginButtonClass =
+  "items-center justify-center rounded-lg border border-nsut-maroon bg-white px-4 py-2 text-sm font-semibold text-nsut-maroon transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nsut-maroon focus-visible:ring-offset-2";
+const registerButtonClass =
+  "items-center justify-center rounded-lg border border-nsut-maroon bg-nsut-maroon px-4 py-2 text-sm font-semibold text-white transition-colors hover:border-[#990000] hover:bg-[#990000] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nsut-maroon focus-visible:ring-offset-2";
 
 interface HeaderProps {
   setHeaderHeight: (height: number) => void;
@@ -12,7 +20,9 @@ interface HeaderProps {
 
 const Header = ({ setHeaderHeight }: HeaderProps) => {
   const openContributionPopup = useContributionPopup();
+  const { isAuthenticated } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const [localHeaderHeight, setLocalHeaderHeight] = useState(0);
   const headerRef = useRef<HTMLDivElement>(null);
@@ -74,7 +84,7 @@ const Header = ({ setHeaderHeight }: HeaderProps) => {
           {/* Logo */}
           <PreloadLink
             to="/"
-            className="flex items-center gap-3 group transition-transform duration-200 hover:opacity-95"
+            className="flex items-center gap-2.5 sm:gap-3"
           >
             <img
               ref={logoRef}
@@ -82,18 +92,21 @@ const Header = ({ setHeaderHeight }: HeaderProps) => {
               alt="NSUT Official Logo"
               width="50"
               height="50"
-              className="h-11 md:h-12 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
+              className="h-11 md:h-12 w-auto object-contain"
             />
+            <span className="text-[15px] font-bold leading-tight tracking-tight text-gray-900 sm:text-lg">
+              <span className="text-nsut-maroon">N</span>SUT <span className="text-nsut-maroon">Alum</span>ni <span className="block xl:inline">Association</span>
+            </span>
           </PreloadLink>
 
           {/* Nav Links */}
-          <div className="hidden md:flex items-center space-x-7 lg:space-x-9">
+          <div className="hidden lg:flex items-center gap-7 xl:gap-9">
             {Object.entries(navLinks).map(([title, sublinks]) => (
               (title === "Giving" || title === "Events") ? (
                 <PreloadLink
                   key={title}
                   to={`/${title.toLowerCase()}`}
-                  className="font-medium text-[15px] lg:text-base text-gray-800 transition-colors duration-200 hover:text-nsut-maroon relative py-1 after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-0.5 after:bg-nsut-maroon after:transition-all after:duration-300 hover:after:w-full"
+                  className={navItemClass}
                 >
                   {title}
                 </PreloadLink>
@@ -102,36 +115,55 @@ const Header = ({ setHeaderHeight }: HeaderProps) => {
                   key={title}
                   type="button"
                   onClick={openContributionPopup}
-                  className="font-medium text-[15px] lg:text-base text-gray-800 transition-colors duration-200 hover:text-nsut-maroon relative py-1 after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-0.5 after:bg-nsut-maroon after:transition-all after:duration-300 hover:after:w-full"
+                  className={navItemClass}
                 >
                   {title}
                 </button>
               ) : (
                 <div
                   key={title}
-                  className="group relative"
+                  className="relative"
                   onMouseEnter={() => {
+                    setOpenMenu(title);
                     const paths = navDropdownPaths[title];
                     if (paths) preloadPaths(paths);
                   }}
+                  onMouseLeave={() => setOpenMenu(null)}
+                  onBlur={(e) => {
+                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOpenMenu(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setOpenMenu(null);
+                  }}
                 >
-                  <button className="font-medium text-[15px] lg:text-base text-gray-800 transition-colors duration-200 hover:text-nsut-maroon relative py-1 after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-0.5 after:bg-nsut-maroon after:transition-all after:duration-300 hover:after:w-full">
+                  <button
+                    type="button"
+                    aria-expanded={openMenu === title}
+                    onClick={() => setOpenMenu(title)}
+                    className={`${navItemClass} inline-flex items-center gap-1 ${openMenu === title ? "text-nsut-maroon" : ""}`}
+                  >
                     {title}
+                    <ChevronDown
+                      aria-hidden
+                      className={`h-4 w-4 transition-transform duration-200 ${openMenu === title ? "rotate-180" : ""}`}
+                    />
                   </button>
-                  <div className={`absolute bg-white shadow-xl rounded-xl mt-2 py-2 w-48 z-[100] border border-gray-100 opacity-0 invisible -translate-y-2 transition-all duration-200 ease-out group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 ${title === "Stories" ? "right-0" : "left-0"}`}>
-                    {sublinks.map((link) => (
-                      <PreloadLink
-                        key={link}
-                        to={`/${title
-                          .toLowerCase()
-                          .replace(/ & /g, "-")}/${link
-                            .toLowerCase()
-                            .replace(/ /g, "-")}`}
-                        className="block px-4 py-2.5 text-sm text-gray-700 transition-all duration-150 hover:bg-rose-50/60 hover:text-nsut-maroon hover:pl-5"
-                      >
-                        {link}
-                      </PreloadLink>
-                    ))}
+                  {/* Padding, not margin, so the pointer never leaves the menu on its way down */}
+                  <div
+                    className={`absolute top-full z-[100] w-52 pt-3 transition-opacity duration-150 ${openMenu === title ? "visible opacity-100" : "invisible opacity-0"} ${title === "Stories" ? "right-0" : "left-0"}`}
+                  >
+                    <div className="rounded-lg border border-gray-200 bg-white py-2 shadow-overlay">
+                      {sublinks.map((link) => (
+                        <PreloadLink
+                          key={link}
+                          to={`/${title.toLowerCase()}/${link.toLowerCase().replace(/ /g, "-")}`}
+                          onClick={() => setOpenMenu(null)}
+                          className="block px-4 py-2.5 text-sm text-gray-700 transition-colors hover:bg-red-50 hover:text-nsut-maroon focus-visible:bg-red-50 focus-visible:text-nsut-maroon focus-visible:outline-none"
+                        >
+                          {link}
+                        </PreloadLink>
+                      ))}
+                    </div>
                   </div>
                 </div>
               )
@@ -140,15 +172,25 @@ const Header = ({ setHeaderHeight }: HeaderProps) => {
 
           {/* Right side CTA / Mobile Toggle */}
           <div className="flex items-center gap-3">
-            <PreloadLink
-              to="/login"
-              className="hidden md:inline-flex items-center justify-center bg-nsut-maroon hover:bg-[#800000] text-white font-medium px-5 py-2 rounded-full text-sm shadow-sm transition-all duration-200 hover:shadow hover:scale-105 active:scale-95"
-            >
-              myNSUT Login
-            </PreloadLink>
+            <div className="hidden items-center gap-2 lg:flex">
+              {isAuthenticated ? (
+                <PreloadLink to="/dashboard" className={`inline-flex ${registerButtonClass}`}>
+                  Dashboard
+                </PreloadLink>
+              ) : (
+                <>
+                  <PreloadLink to="/login" className={`inline-flex ${loginButtonClass}`}>
+                    Login
+                  </PreloadLink>
+                  <PreloadLink to="/signup" className={`inline-flex ${registerButtonClass}`}>
+                    Register
+                  </PreloadLink>
+                </>
+              )}
+            </div>
 
             {/* Mobile Menu Toggle */}
-            <div className="flex items-center gap-2 md:hidden">
+            <div className="flex items-center gap-1 sm:gap-2 lg:hidden">
               <button
                 type="button"
                 onClick={openContributionPopup}
@@ -171,7 +213,7 @@ const Header = ({ setHeaderHeight }: HeaderProps) => {
       {/* === MOBILE MENU (Portal) === */}
       {isMobileMenuOpen && createPortal(
         <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] md:hidden transition-opacity duration-300"
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] lg:hidden transition-opacity duration-300"
           onClick={() => setIsMobileMenuOpen(false)}
         >
           <div
@@ -191,15 +233,9 @@ const Header = ({ setHeaderHeight }: HeaderProps) => {
                     alt="NSUT Logo"
                     className="h-12 w-12 object-contain"
                   />
-                  <div className="flex flex-col items-start">
-                    <h1 className="text-base font-bold leading-none tracking-wide whitespace-nowrap">
-                      <span className="text-red-600">N</span>SUT
-                      <span className="text-red-600"> ALUM</span>NI
-                    </h1>
-                    <span className="block text-[8px] font-bold tracking-widest text-gray-700">
-                      ASSOCIATION
-                    </span>
-                  </div>
+                  <span className="text-base font-bold leading-tight tracking-tight text-gray-900">
+                    <span className="text-nsut-maroon">N</span>SUT <span className="text-nsut-maroon">Alum</span>ni <span className="block">Association</span>
+                  </span>
                 </PreloadLink>
                 <button
                   onClick={() => setIsMobileMenuOpen(false)}
@@ -212,23 +248,32 @@ const Header = ({ setHeaderHeight }: HeaderProps) => {
 
               {/* Quick Action Buttons */}
               <div className="flex gap-2">
-                <PreloadLink
-                  to="/login"
-                  className="flex-1 bg-white text-nsut-maroon font-semibold py-2 px-3 rounded-lg text-sm hover:shadow-lg hover:scale-105 transition-all duration-300 text-center"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                >
-                  Login
-                </PreloadLink>
-                <button
-                  type="button"
-                  className="flex-1 bg-nsut-yellow text-nsut-maroon font-semibold py-2 px-3 rounded-lg text-sm hover:shadow-lg hover:scale-105 transition-all duration-300 text-center"
-                  onClick={() => {
-                    setIsMobileMenuOpen(false);
-                    openContributionPopup();
-                  }}
-                >
-                  Contribute
-                </button>
+                {isAuthenticated ? (
+                  <PreloadLink
+                    to="/dashboard"
+                    className={`flex flex-1 ${registerButtonClass}`}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    Dashboard
+                  </PreloadLink>
+                ) : (
+                  <>
+                    <PreloadLink
+                      to="/login"
+                      className={`flex flex-1 ${loginButtonClass}`}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      Login
+                    </PreloadLink>
+                    <PreloadLink
+                      to="/signup"
+                      className={`flex flex-1 ${registerButtonClass}`}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                    >
+                      Register
+                    </PreloadLink>
+                  </>
+                )}
               </div>
             </div>
 

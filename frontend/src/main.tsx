@@ -4,6 +4,9 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App.tsx';
 import './index.css';
 import { ThemeProvider } from "@/components/theme-provider";
+import { initChatbotDock } from "@/lib/chatbotDock";
+
+initChatbotDock();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
 		<BrowserRouter>

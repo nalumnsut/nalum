@@ -1,9 +1,9 @@
 import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '../context/NotificationContext';
 import UserAvatar from './UserAvatar';
-import { formatDistanceToNow } from 'date-fns';
-import { X } from 'lucide-react';
-import { Button } from './ui/button';
+import { formatDistanceToNowStrict } from 'date-fns';
+import { X, UserPlus, MessageCircle, Calendar, MessageSquare, ThumbsUp, Bell } from 'lucide-react';
+import Glyph from './dashboard/Glyph';
 import { cn } from '@/lib/utils';
 
 interface NotificationItemProps {
@@ -26,9 +26,31 @@ interface NotificationItemProps {
   onClose: () => void;
 }
 
+const badgeIcon = (type: string) => {
+  const t = type.toLowerCase();
+  if (t.includes('connection')) return UserPlus;
+  if (t.includes('message')) return MessageCircle;
+  if (t.includes('event')) return Calendar;
+  if (t.includes('like') || t.includes('upvote') || t.includes('reaction')) return ThumbsUp;
+  if (t.includes('post') || t.includes('comment') || t.includes('reply')) return MessageSquare;
+  return Bell;
+};
+
+/** "2h", "3d", "just now" */
+const shortAgo = (iso: string) => {
+  const s = formatDistanceToNowStrict(new Date(iso));
+  const [n, unit] = s.split(' ');
+  if (unit.startsWith('second')) return 'now';
+  const map: Record<string, string> = { minute: 'm', hour: 'h', day: 'd', month: 'mo', year: 'y' };
+  const key = unit.replace(/s$/, '');
+  return `${n}${map[key] ?? key}`;
+};
+
 export const NotificationItem = ({ notification, onClose }: NotificationItemProps) => {
   const navigate = useNavigate();
   const { markAsRead, deleteNotification } = useNotifications();
+  const Icon = badgeIcon(notification.type);
+  const isConnection = notification.type.toLowerCase().includes('connection');
 
   const handleClick = async () => {
     if (!notification.read) {
@@ -57,49 +79,67 @@ export const NotificationItem = ({ notification, onClose }: NotificationItemProp
 
   return (
     <div
-      className={cn(
-        "p-4 hover:bg-accent transition-colors cursor-pointer relative group",
-        !notification.read && "bg-primary-subtle/40"
-      )}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => { if (e.key === 'Enter') handleClick(); }}
+      className="group relative flex cursor-pointer gap-3 rounded-2xl px-3 py-2.5 transition-colors hover:bg-[var(--g-soft)]"
       onClick={handleClick}
     >
-      <div className="flex gap-3">
-        {/* Avatar */}
-        {notification.sender && (
+      {/* Avatar + type badge */}
+      <div className="relative h-10 w-10 shrink-0">
+        {notification.sender ? (
           <UserAvatar
             name={notification.sender.name}
             src={notification.sender.profilePicture}
-            size="sm"
+            className="!h-10 !w-10 !text-[13px]"
           />
+        ) : (
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--g-tonal)]">
+            <Glyph name="bell" active={!notification.read} size={20} />
+          </div>
         )}
-
-        {/* Content */}
-        <div className="flex-1 min-w-0">
-          <p className="break-words font-medium text-sm line-clamp-1 text-foreground">
-            {notification.title}
-          </p>
-          <p className="break-words text-sm text-muted-foreground line-clamp-2">
-            {notification.message}
-          </p>
-          <p className="text-xs text-muted-foreground/70 mt-1">
-            {formatDistanceToNow(new Date(notification.createdAt), { addSuffix: true })}
-          </p>
-        </div>
-
-        {/* Unread indicator & Delete */}
-        <div className="flex flex-col items-end gap-2">
-          {!notification.read && (
-            <div className="h-2 w-2 rounded-full bg-primary" />
+        <span
+          className={cn(
+            'absolute -bottom-0.5 -right-0.5 flex h-[18px] w-[18px] items-center justify-center rounded-full ring-2 ring-card',
+            isConnection ? 'bg-vermilion text-white' : 'bg-foreground text-background'
           )}
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-accent"
-            onClick={handleDelete}
-          >
-            <X className="h-4 w-4 text-muted-foreground" />
-          </Button>
-        </div>
+        >
+          <Icon className="h-[10px] w-[10px]" strokeWidth={2.5} />
+        </span>
+      </div>
+
+      {/* Content */}
+      <div className="min-w-0 flex-1">
+        <p
+          className={cn(
+            'line-clamp-1 break-words text-[13.5px] font-bold',
+            notification.read ? 'text-[var(--g-text2)]' : 'text-foreground'
+          )}
+        >
+          {notification.title}
+        </p>
+        <p
+          className={cn(
+            'line-clamp-2 break-words text-[13.5px] leading-[19px]',
+            notification.read ? 'text-[var(--g-text2)]' : 'font-medium text-foreground'
+          )}
+        >
+          {notification.message}
+        </p>
+        <p className="mt-0.5 text-[12px] text-muted-foreground">{shortAgo(notification.createdAt)}</p>
+      </div>
+
+      {/* Unread dot / dismiss */}
+      <div className="flex w-5 shrink-0 flex-col items-end gap-1.5 pt-1">
+        {!notification.read && <span className="h-2 w-2 rounded-full bg-vermilion" aria-label="Unread" />}
+        <button
+          type="button"
+          onClick={handleDelete}
+          aria-label="Dismiss notification"
+          className="flex h-5 w-5 items-center justify-center rounded-full text-muted-foreground opacity-0 transition-opacity hover:bg-[var(--g-tonal-hover)] group-hover:opacity-100"
+        >
+          <X className="h-3 w-3" />
+        </button>
       </div>
     </div>
   );

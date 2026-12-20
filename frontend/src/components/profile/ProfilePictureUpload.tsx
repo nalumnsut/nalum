@@ -240,15 +240,14 @@ const ProfilePictureUpload = ({ currentImage, onImageSelect, userName = "User" }
     fileInputRef.current?.click();
   };
 
-  console.log('ProfilePictureUpload render - preview:', preview, 'currentImage:', currentImage);
 
   return (
     <>
-      <div className="flex flex-col items-center gap-4">
-        <div className="relative">
-          <Avatar className="w-32 h-32 border-4 border-card shadow-overlay">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+        <div className="relative shrink-0">
+          <Avatar className="h-[88px] w-[88px]">
             <AvatarImage src={preview || undefined} alt="Profile picture" />
-            <AvatarFallback className="bg-gradient-to-br from-primary to-primary-hover text-primary-foreground text-3xl font-semibold">
+            <AvatarFallback className="bg-secondary text-foreground text-[28px] font-semibold">
               {getInitials(userName)}
             </AvatarFallback>
           </Avatar>
@@ -263,26 +262,22 @@ const ProfilePictureUpload = ({ currentImage, onImageSelect, userName = "User" }
           aria-label="Upload profile picture"
         />
 
-        <div className="flex gap-2 flex-wrap justify-center">
+        <div className="flex flex-wrap items-center gap-2">
           {hasUnsavedChanges ? (
             <>
               <Button
                 type="button"
-                variant="default"
-                size="sm"
                 onClick={handleSaveImage}
-                className="gap-2 bg-success hover:bg-success/90 text-success-foreground"
+                className="btn-ink"
               >
                 <Check className="w-4 h-4" />
                 Save Image
               </Button>
               <Button
                 type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleClick}
+                                onClick={handleClick}
                 disabled={isProcessing}
-                className="gap-2 border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground"
+                className="btn-gl"
               >
                 <Upload className="w-4 h-4" />
                 Change Photo
@@ -291,11 +286,9 @@ const ProfilePictureUpload = ({ currentImage, onImageSelect, userName = "User" }
           ) : (
             <Button
               type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleClick}
+                            onClick={handleClick}
               disabled={isProcessing}
-              className="gap-2 border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground"
+              className="btn-gl"
             >
               <Upload className="w-4 h-4" />
               {preview ? 'Change Photo' : 'Upload Photo'}
@@ -306,9 +299,8 @@ const ProfilePictureUpload = ({ currentImage, onImageSelect, userName = "User" }
             <Button
               type="button"
               variant="ghost"
-              size="sm"
               onClick={handleRemove}
-              className="gap-2 text-destructive hover:text-destructive hover:bg-destructive/10"
+              className="h-10 rounded-full px-3 text-[13.5px] font-bold text-destructive hover:bg-destructive/10 hover:text-destructive"
             >
               <X className="w-4 h-4" />
               Remove
@@ -316,7 +308,7 @@ const ProfilePictureUpload = ({ currentImage, onImageSelect, userName = "User" }
           )}
         </div>
 
-        <p className="text-label-sm text-muted-foreground text-center max-w-xs">
+        <p className="field-hint basis-full max-w-xs !mt-0 sm:hidden">
           Upload a photo (JPG, PNG, max 10MB). You can crop and adjust before saving.
         </p>
       </div>
@@ -361,7 +353,7 @@ const ProfilePictureUpload = ({ currentImage, onImageSelect, userName = "User" }
                 step={0.1}
                 value={zoom}
                 onChange={(e) => setZoom(Number(e.target.value))}
-                className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
+                className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer accent-foreground"
                 aria-label="Zoom level"
               />
             </div>
@@ -372,7 +364,7 @@ const ProfilePictureUpload = ({ currentImage, onImageSelect, userName = "User" }
               type="button"
               variant="outline"
               onClick={handleCropCancel}
-              className="gap-2 w-full sm:w-auto border-border text-foreground hover:bg-accent hover:text-accent-foreground"
+              className="w-full sm:w-auto btn-gl"
             >
               <X className="w-4 h-4" />
               Cancel
@@ -380,7 +372,7 @@ const ProfilePictureUpload = ({ currentImage, onImageSelect, userName = "User" }
             <Button
               type="button"
               onClick={handleCropConfirm}
-              className="gap-2 w-full sm:w-auto bg-primary hover:bg-primary-hover text-primary-foreground"
+              className="gap-2 w-full sm:w-auto btn-ink"
             >
               <Check className="w-4 h-4" />
               Crop & Save

@@ -28,12 +28,13 @@ const UserAvatar = ({ src, name, size = 'md', className = '' }: UserAvatarProps)
 
   // Generate consistent color based on name
   const getColorFromName = (fullName: string) => {
+    // Soft pastel gradients with ink initials (from the approved mock).
     const colors = [
-      'from-blue-700/30 to-blue-900/30',
-      'from-slate-700/30 to-slate-900/30',
-      'from-indigo-700/30 to-indigo-900/30',
-      'from-purple-700/30 to-purple-900/30',
-      'from-cyan-700/30 to-cyan-900/30',
+      'bg-[linear-gradient(160deg,#FFE6D6,#FFC8A6)]',
+      'bg-[linear-gradient(160deg,#ECE8FF,#CFC6FF)]',
+      'bg-[linear-gradient(160deg,#DFF0FB,#BADDF2)]',
+      'bg-[linear-gradient(160deg,#E0F5E7,#B9E6C9)]',
+      'bg-[linear-gradient(160deg,#FFF2CC,#FFDE8A)]',
     ];
     
     // Simple hash function to get consistent color
@@ -46,9 +47,9 @@ const UserAvatar = ({ src, name, size = 'md', className = '' }: UserAvatarProps)
   const imageUrl = src ? `${BASE_URL}${src}` : undefined;
 
   return (
-    <Avatar className={`${sizeClasses[size]} border-2 border-border shadow-md ${className}`}>
+    <Avatar className={`${sizeClasses[size]} ${className}`}>
       <AvatarImage src={imageUrl} alt={name} crossOrigin="anonymous" />
-      <AvatarFallback className={`bg-gradient-to-br ${gradient} text-primary-foreground font-semibold`}>
+      <AvatarFallback className={`${gradient} av-sheen text-[#141414] font-bold`}>
         {initials}
       </AvatarFallback>
     </Avatar>

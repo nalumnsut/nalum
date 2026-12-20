@@ -4,8 +4,9 @@ import { PublicRoutes } from "./publicRoutes";
 import { AuthRoutes } from "./authRoutes";
 import { DashboardRoutes } from "./dashboardRoutes";
 import { AdminRoutes } from "./adminRoutes";
-import { loadNotFound } from "./loaders";
+import { loadNotFound, loadRoot } from "./loaders";
 
+const Root = lazy(loadRoot);
 const NotFound = lazy(loadNotFound);
 
 // Fallback loading component
@@ -32,7 +33,9 @@ export function AppRoutes() {
         {AdminRoutes()}
 
         {/* 404 Route */}
-        <Route path="*" element={<NotFound />} />
+        <Route element={<Root />}>
+          <Route path="*" element={<NotFound />} />
+        </Route>
       </Routes>
     </Suspense>
   );

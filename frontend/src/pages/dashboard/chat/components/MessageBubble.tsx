@@ -25,7 +25,7 @@ export const MessageBubble = ({ message, isOwn, onDelete, isStacked, isLastInSta
   if (message.messageType === 'system') {
     return (
       <div className="flex justify-center my-4 animate-in fade-in zoom-in-95 duration-300">
-        <span className="px-3 py-1 text-xs font-medium text-muted-foreground bg-muted rounded-full border border-border">
+        <span className="dash-label">
           {message.content}
         </span>
       </div>
@@ -40,16 +40,16 @@ export const MessageBubble = ({ message, isOwn, onDelete, isStacked, isLastInSta
   });
 
   return (
-    <div className={`flex ${isOwn ? "justify-end" : "justify-start"} group animate-in fade-in slide-in-from-bottom-2 duration-300 ${isStacked ? "mt-0.5" : "mt-4"} pr-1`}>
+    <div className={`flex ${isOwn ? "justify-end" : "justify-start"} group animate-in fade-in slide-in-from-bottom-2 duration-300 ${isStacked ? "mt-0.5" : "mt-3"} pr-1`}>
       <div className={`relative max-w-[85%] sm:max-w-[75%] min-w-0 ${isOwn ? "items-end" : "items-start"} flex flex-col gap-1`}>
         {/* Message Content Bubble */}
         <div
-          className={`max-w-full overflow-hidden rounded-2xl px-4 py-2.5 shadow-sm border text-sm ${isOwn
-            ? "bg-card text-foreground border-border"
-            : "bg-card text-foreground border-border"
-            } ${isStacked ? (isOwn ? "rounded-tr-md" : "rounded-tl-md") : ""} ${!isLastInStack ? (isOwn ? "rounded-br-md" : "rounded-bl-md") : (isOwn ? "rounded-br-none" : "rounded-bl-none")}`}
+          className={`max-w-full overflow-hidden rounded-[20px] px-4 py-2.5 text-[14px] ${isOwn
+            ? "bg-[linear-gradient(180deg,var(--g-btn-top),var(--g-btn-bot))] text-[var(--g-btn-fg)] shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]"
+            : "bg-secondary text-foreground"
+            } ${isStacked ? (isOwn ? "rounded-tr-[6px]" : "rounded-tl-[6px]") : ""} ${isLastInStack ? (isOwn ? "rounded-br-[6px]" : "rounded-bl-[6px]") : ""}`}
         >
-          <p className="whitespace-pre-wrap [overflow-wrap:anywhere] leading-relaxed">{renderMentions(message.content)}</p>
+          <p className="whitespace-pre-wrap [overflow-wrap:anywhere] leading-[1.5]">{renderMentions(message.content)}</p>
         </div>
 
         {/* Delete button for stacked messages (absolute to avoid layout shift) */}
@@ -69,18 +69,18 @@ export const MessageBubble = ({ message, isOwn, onDelete, isStacked, isLastInSta
         {/* Message Metadata (Time, Status, Actions) */}
         {isLastInStack && (
           <div className="flex items-center gap-1 px-1 mt-0.5">
-            <span className="text-[10px] text-muted-foreground font-medium">
+            <span className="text-[11px] text-muted-foreground font-medium">
               {format(new Date(message.createdAt), "HH:mm")}
             </span>
 
             {message.isOptimistic && (
-              <span className="text-[10px] text-muted-foreground font-medium italic">Sending...</span>
+              <span className="text-[11px] text-muted-foreground font-medium italic">Sending...</span>
             )}
 
             {!message.isOptimistic && isOwn && (
               <span className="ml-1 flex items-center min-w-[12px]" title={isRead ? "Read" : "Sent"}>
                 {isRead ? (
-                  <CheckCheck className="h-3 w-3 text-primary" />
+                  <CheckCheck className="h-3 w-3 text-foreground" />
                 ) : (
                   <Check className="h-3 w-3 text-muted-foreground" />
                 )}

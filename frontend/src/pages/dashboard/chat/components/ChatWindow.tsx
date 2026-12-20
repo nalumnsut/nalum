@@ -34,7 +34,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { differenceInMinutes } from "date-fns";
+import { differenceInMinutes, isSameDay, isToday, isYesterday, format } from "date-fns";
 
 interface ChatWindowProps {
   conversation: any;
@@ -464,31 +464,36 @@ export const ChatWindow = ({ conversation, onBack }: ChatWindowProps) => {
   return (
     <div className="flex-1 h-full flex flex-col min-h-0 min-w-0 bg-transparent relative">
       {/* Header */}
-      <div className="p-3 border-b border-border flex items-center gap-3 bg-card z-10 shrink-0">
-        <Button variant="ghost" size="icon" onClick={onBack} className="md:hidden text-muted-foreground hover:text-foreground hover:bg-muted">
-          <ArrowLeft className="h-5 w-5" />
+      <div className="px-4 py-3 border-b border-[var(--g-hair)] bg-card flex items-center gap-3 z-10 shrink-0">
+        <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back" className="md:hidden btn-gl btn-icon shrink-0">
+          <ArrowLeft className="h-[18px] w-[18px]" />
         </Button>
 
         <div
-          className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer hover:bg-muted p-1.5 -ml-1.5 rounded-lg transition-colors"
+          className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer p-1 -ml-1 rounded-2xl transition-colors"
           onClick={() => !isCommunity && navigate(`/dashboard/alumni/${conversation.otherParticipant._id}`)}
         >
           <UserAvatar
             name={isCommunity ? conversation.name : (conversation.otherParticipant?.name || "Unknown User")}
             src={isCommunity ? conversation.avatar :(conversation.otherParticipant?.profile_picture || conversation.otherParticipant?.profilePicture)}
-            className="h-9 w-9 border border-border"
-            size="sm"
+            className="!h-11 !w-11 !text-[13px]"
+            size="md"
           />
 
           <div className="flex-1 min-w-0">
-            <p className="font-semibold text-sm truncate text-foreground">{isCommunity ? conversation.name : (conversation.otherParticipant?.name || "Unknown User")}</p>
+            <p className="font-extrabold text-[15px] truncate text-foreground">{isCommunity ? conversation.name : (conversation.otherParticipant?.name || "Unknown User")}</p>
+            {!isCommunity && conversation.otherParticipant?.role && (
+              <p className="text-[12.5px] text-muted-foreground truncate capitalize">
+                {[conversation.otherParticipant.role, conversation.otherParticipant.batch || conversation.otherParticipant.graduationYear].filter(Boolean).join(" · ")}
+              </p>
+            )}
           </div>
         </div>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-muted">
-              <MoreVertical className="h-4 w-4" />
+            <Button variant="ghost" size="icon" aria-label="More options" className="btn-gl btn-icon shrink-0">
+              <MoreVertical className="h-[18px] w-[18px]" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
@@ -551,7 +556,7 @@ export const ChatWindow = ({ conversation, onBack }: ChatWindowProps) => {
 
       {/* Messages */}
       <ScrollArea className="flex-1 shrink min-h-0 min-w-0">
-        <div className="p-4 pb-2 min-w-0">
+        <div className="px-4 py-4 sm:px-6 min-w-0">
         {isLoading ? (
           <div className="text-center text-muted-foreground pt-10 text-sm">Loading messages...</div>
         ) : messages.length === 0 ? (
@@ -566,7 +571,7 @@ export const ChatWindow = ({ conversation, onBack }: ChatWindowProps) => {
             )}
           </div>
         ) : (
-          <div className="space-y-4 min-w-0">
+          <div className="space-y-3 min-w-0">
             <div ref={topSentinelRef} />
             {isFetchingNextPage && (
               <div className="flex justify-center py-2">
@@ -594,20 +599,28 @@ export const ChatWindow = ({ conversation, onBack }: ChatWindowProps) => {
                 differenceInMinutes(new Date(nextMessage.createdAt), new Date(message.createdAt)) >= 3;
 
               const showUnseenDivider = message._id === firstUnreadMessageId;
+              const msgDate = new Date(message.createdAt);
+              const showDayDivider = !prevMessage || !isSameDay(msgDate, new Date(prevMessage.createdAt));
+              const dayLabel = isToday(msgDate) ? "Today" : isYesterday(msgDate) ? "Yesterday" : format(msgDate, "EEE, MMM d");
 
               return (
                 <div
                   key={message._id}
                   data-message-id={message._id}
-                  className={message._id === highlightedMessageId ? "rounded-xl ring-2 ring-primary/60 bg-primary-subtle transition-all" : "transition-all"}
+                  className={message._id === highlightedMessageId ? "rounded-xl bg-secondary transition-all" : "transition-all"}
                 >
+                  {showDayDivider && (
+                    <div className="flex justify-center my-4">
+                      <span className="dash-label">{dayLabel}</span>
+                    </div>
+                  )}
                   {showUnseenDivider && (
-                    <div className="flex items-center gap-4 my-6">
-                      <div className="h-px bg-primary/20 flex-1" />
-                      <span className="text-xs font-medium text-primary bg-primary-subtle px-3 py-1 rounded-full border border-primary/20">
+                    <div className="flex items-center gap-3 my-5">
+                      <div className="h-px bg-border flex-1" />
+                      <span className="dash-label">
                         {initialUnreadCount} unread {initialUnreadCount === 1 ? "message" : "messages"}
                       </span>
-                      <div className="h-px bg-primary/20 flex-1" />
+                      <div className="h-px bg-border flex-1" />
                     </div>
                   )}
                   <MessageBubble
@@ -641,7 +654,7 @@ export const ChatWindow = ({ conversation, onBack }: ChatWindowProps) => {
           />
         </div>
       ) : isBlocked ? (
-        <div className="p-4 bg-card border-t border-border text-center shrink-0">
+        <div className="p-4 bg-card border-t border-[var(--g-hair)] text-center shrink-0">
           {isBlockedByMe ? (
             <div className="text-muted-foreground text-sm">
               You have blocked this user. <span className="text-primary cursor-pointer hover:underline" onClick={() => setShowUnblockDialog(true)}>Unblock</span> to send messages.
@@ -653,28 +666,27 @@ export const ChatWindow = ({ conversation, onBack }: ChatWindowProps) => {
           )}
         </div>
       ) : conversation.connectionStatus !== 'accepted' && conversation.connectionStatus !== 'pending' ? (
-        <div className="p-4 bg-card border-t border-border text-center shrink-0">
+        <div className="p-4 bg-card border-t border-[var(--g-hair)] text-center shrink-0">
           <div className="text-muted-foreground text-sm">
             You are not connected with this user.
           </div>
         </div>
       ) : conversation.connectionStatus === 'pending' && conversation.connectionRequester && (typeof conversation.connectionRequester === 'string' ? conversation.connectionRequester : conversation.connectionRequester._id) !== user?.id ? (
-        <div className="p-4 bg-card border-t border-border shrink-0">
+        <div className="p-4 bg-card border-t border-[var(--g-hair)] shrink-0">
           <div className="flex flex-col items-center gap-3">
             <p className="text-sm text-muted-foreground">
               {conversation.otherParticipant?.name} sent you a connection request.
             </p>
             <div className="flex gap-3 w-full max-w-sm">
               <Button
-                variant="outline"
-                className="flex-1 border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive hover:border-destructive"
+                className="btn-gl flex-1"
                 onClick={() => handleConnectionResponse("reject")}
                 disabled={isRespondingToRequest}
               >
                 Ignore
               </Button>
               <Button
-                className="flex-1 bg-primary hover:bg-primary-hover text-primary-foreground"
+                className="btn-ink flex-1"
                 onClick={() => handleConnectionResponse("accept")}
                 disabled={isRespondingToRequest}
               >
@@ -684,7 +696,7 @@ export const ChatWindow = ({ conversation, onBack }: ChatWindowProps) => {
           </div>
         </div>
       ) : conversation.connectionStatus === 'pending' && conversation.connectionRequester && (typeof conversation.connectionRequester === 'string' ? conversation.connectionRequester : conversation.connectionRequester._id) === user?.id ? (
-        <div className="p-4 bg-card border-t border-border text-center shrink-0">
+        <div className="p-4 bg-card border-t border-[var(--g-hair)] text-center shrink-0">
           <div className="text-muted-foreground text-sm">
             Connection request sent. You can send messages once accepted.
           </div>

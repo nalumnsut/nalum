@@ -1,24 +1,19 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import { Button } from "@/components/ui/button";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/context/AuthContext";
+import api from "@/lib/api";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { FilterPillSelect } from "@/components/ui/FilterPillSelect";
 import { FilterPillCombobox } from "@/components/ui/FilterPillCombobox";
 import {
-  SegmentedToggle,
-  SegmentedToggleOption,
-} from "@/components/ui/SegmentedToggle";
-import {
-  GraduationCap,
   Search,
   Filter,
   ChevronDown,
   X,
   Loader2,
-  Users,
-  UsersRound,
+  Map as MapIcon,
 } from "lucide-react";
 import { useAlumniDirectory } from "@/hooks/useAlumniDirectory";
 import { useResponsivePagination } from "@/hooks/useResponsivePagination";
@@ -29,29 +24,67 @@ import { SmartPagination } from "@/components/ui/pagination";
 import { BRANCHES, CAMPUSES } from "@/constants/branches";
 import UserAvatar from "@/components/UserAvatar";
 import { MyConnectionsPanel } from "@/components/connections/MyConnectionsPanel";
-import { cn } from "@/lib/utils";
+import { cn, apiErrorMessage } from "@/lib/utils";
+import { toast } from "sonner";
+import { Glyph } from "@/components/dashboard/Glyph";
+import { useConversations } from "@/hooks/useConversations";
+import { usePendingConnections } from "@/hooks/useDashboardSummary";
 
 // Most recent grad years first — covers next year's incoming students down
 // through six decades of alumni.
 const CURRENT_YEAR = new Date().getFullYear();
 const CLASS_YEARS = Array.from({ length: 61 }, (_, i) => String(CURRENT_YEAR + 1 - i));
 
-type Tab = "all" | "my";
+type Tab = "all" | "my" | "requests";
 
-const TAB_OPTIONS: readonly SegmentedToggleOption<Tab>[] = [
-  { value: "all", label: "All Alumni", icon: Users },
-  { value: "my", label: "My Connections", icon: UsersRound },
-];
+const ROLE_OPTIONS = [
+  { value: "all", label: "Everyone" },
+  { value: "alumni", label: "Alumni" },
+  { value: "student", label: "Students" },
+  { value: "faculty", label: "Faculty" },
+] as const;
+
+const HEADINGS: Record<string, string> = {
+  all: "People",
+  alumni: "Alumni",
+  student: "Students",
+  faculty: "Faculty",
+};
 
 const AlumniDirectory = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const { createConversation } = useConversations();
+  const { data: pending = [] } = usePendingConnections();
+  const { user } = useAuth();
+  const { data: connectedCount = 0 } = useQuery({
+    queryKey: ["connections", user?.id, "accepted"],
+    enabled: !!user?.id,
+    queryFn: async () => {
+      const { data } = await api.get("/chat/connections?status=accepted");
+      // Cache the list itself: MyConnectionsPanel reads this same key and
+      // expects an array. Only the count is derived here.
+      return (data.data ?? []) as unknown[];
+    },
+    select: (list) => list.length,
+  });
 
-  const tab: Tab = searchParams.get("tab") === "my" ? "my" : "all";
+  // "Connected" cards carry a message button: open (or start) the thread.
+  const handleMessage = async (recipientId: string) => {
+    try {
+      const conversation = await createConversation.mutateAsync(recipientId);
+      navigate("/dashboard/chat", { state: { conversation } });
+    } catch (error) {
+      toast.error(apiErrorMessage(error, "Failed to start conversation"));
+    }
+  };
+
+  const rawTab = searchParams.get("tab");
+  const tab: Tab = rawTab === "my" ? "my" : rawTab === "requests" ? "requests" : "all";
   const setTab = (next: Tab) => {
     const params = new URLSearchParams(searchParams);
-    if (next === "my") params.set("tab", "my");
+    if (next !== "all") params.set("tab", next);
     else params.delete("tab");
     setSearchParams(params, { replace: true });
   };
@@ -103,54 +136,93 @@ const AlumniDirectory = () => {
   return (
     <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 text-foreground">
       {/* Main Content */}
-      <div className="container mx-auto">
-        <div className="max-w-7xl mx-auto">
+      <div>
+        <div>
 
-          {/* Header */}
-          <div className="mb-8 flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2 className="text-headline-xl text-primary mb-2">
-                {tab === "my" ? "My Connections" : "Alumni Directory"}
-              </h2>
-              <p className="text-body-lg text-muted-foreground">
+          {/* Header: title on the left, view switch on the right */}
+          <header className="mb-5 flex flex-wrap items-end justify-between gap-4">
+            <div className="min-w-0 flex-1 sm:flex-none">
+              <div className="flex items-center justify-between gap-3">
+                <h1 className="dash-h1">Network</h1>
+                {/* Phone: the map sits by the title so the tabs keep one row. */}
+                <Link to="/dashboard/alumni/map" className="btn-gl btn-icon sm:hidden" aria-label="Alumni map">
+                  <MapIcon className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
+              <p className="dash-sub">
                 {tab === "my"
-                  ? "Manage the people you're connected with and pending requests."
-                  : "Connect with fellow NSUT alumni from across batches and branches"}
+                  ? "The people you're connected with."
+                  : tab === "requests"
+                    ? "Requests waiting on you, and ones you've sent."
+                    : "Verified alumni, students and faculty from NSUT."}
               </p>
             </div>
 
-            <SegmentedToggle
-              label="Directory view"
-              value={tab}
-              onChange={setTab}
-              options={TAB_OPTIONS}
-            />
-          </div>
+            <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
+              <div role="tablist" aria-label="Network views" className="segmented">
+                <button type="button" role="tab" aria-selected={tab === "all"} onClick={() => setTab("all")}>
+                  Discover
+                </button>
+                <button type="button" role="tab" aria-selected={tab === "my"} onClick={() => setTab("my")}>
+                  My network
+                  {connectedCount > 0 && (
+                    <span className="font-semibold text-muted-foreground">· {connectedCount}</span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === "requests"}
+                  onClick={() => setTab("requests")}
+                >
+                  Requests
+                  {pending.length > 0 && (
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground">
+                      {pending.length}
+                    </span>
+                  )}
+                </button>
+              </div>
+              <Link to="/dashboard/alumni/map" className="btn-gl max-sm:hidden" aria-label="Alumni map">
+                <MapIcon className="h-4 w-4" aria-hidden="true" />
+                Map
+              </Link>
+            </div>
+          </header>
 
-          {tab === "my" ? (
-            <MyConnectionsPanel />
+          {tab !== "all" ? (
+            <MyConnectionsPanel view={tab} />
           ) : (
             <>
-              {/* Search and Filter Section */}
-              <div className="mb-8">
+              {/* Search and filters */}
+              <div className="mb-6">
                 <div className="space-y-3">
-                  {/* Top Row: Search Bar */}
-                  <div className="flex gap-2">
-                    <div className="flex-1 relative rounded-card border border-border bg-card shadow-card group focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/20 transition-all">
-                      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors pointer-events-none" />
-                      <Input
-                        placeholder="Search by name..."
+                  <div className="relative">
+                    <label className="field-soft h-[50px] px-5">
+                      <Search className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                      <span className="sr-only">Search the network</span>
+                      <input
+                        placeholder="Search by name"
                         value={filters.name}
-                        onChange={(e) =>
-                          handleFilterChange("name", e.target.value)
-                        }
-                        onKeyPress={(e) => {
+                        onChange={(e) => handleFilterChange("name", e.target.value)}
+                        onKeyDown={(e) => {
                           if (e.key === "Enter") handleSearch();
                         }}
                         onFocus={() => setIsSearchFocused(true)}
                         onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
-                        className="h-11 border-none bg-transparent pl-10 pr-3 text-body-md text-foreground placeholder:text-muted-foreground shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                        className="text-[14.5px]"
                       />
+                      {showClearButton && (
+                        <button
+                          type="button"
+                          onClick={handleClearResults}
+                          className="-mr-2 flex h-9 shrink-0 items-center gap-1 rounded-full px-3 text-[12.5px] font-bold text-foreground hover:bg-black/5"
+                        >
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
+                          Clear all
+                        </button>
+                      )}
+                    </label>
 
                       {/* Mobile Search Dropdown */}
                       {isSearchFocused && filters.name && (
@@ -199,106 +271,94 @@ const AlumniDirectory = () => {
                           ) : null}
                         </div>
                       )}
-                    </div>
-
-                    {showClearButton ? (
-                      <Button
-                        onClick={handleClearResults}
-                        variant="outline"
-                        size="icon"
-                        className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive bg-transparent shrink-0 w-11 h-11 rounded-card"
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    ) : (
-                      <Button
-                        onClick={handleSearch}
-                        size="icon"
-                        className="bg-primary hover:bg-primary-hover text-primary-foreground shrink-0 w-11 h-11 rounded-card"
-                      >
-                        <Search className="h-4 w-4" />
-                      </Button>
-                    )}
                   </div>
 
-                  {/* Second Row: Filter Pills & Advanced Toggle */}
+                  {/* Who, then the finer filters */}
                   <div className="flex flex-wrap items-center gap-2">
+                    <div
+                      role="radiogroup"
+                      aria-label="Who"
+                      className="-mx-4 flex w-[calc(100%+2rem)] gap-1 overflow-x-auto px-4 py-1 scrollbar-hide sm:mx-0 sm:w-auto sm:overflow-visible sm:border-r sm:border-[var(--g-hair)] sm:px-0 sm:py-0 sm:pr-2.5"
+                    >
+                      {ROLE_OPTIONS.map((o) => (
+                        <button
+                          key={o.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={filters.roleFilter === o.value}
+                          onClick={() => handleFilterChange("roleFilter", o.value)}
+                          className="chip"
+                        >
+                          {o.label}
+                        </button>
+                      ))}
+                    </div>
+
                     <FilterPillCombobox
                       value={filters.batch}
                       onValueChange={(value) => handleFilterChange("batch", value)}
                       onClear={() => handleFilterChange("batch", "")}
-                      placeholder="Class Year"
+                      placeholder="Batch"
                       searchPlaceholder="Search year..."
                       options={CLASS_YEARS}
-                      className="w-[45%] sm:w-auto"
-                      triggerClassName="w-full sm:w-32"
                     />
 
                     <FilterPillCombobox
                       value={filters.branch}
                       onValueChange={(value) => handleFilterChange("branch", value)}
                       onClear={() => handleFilterChange("branch", "")}
-                      placeholder="All Branches"
+                      placeholder="Branch"
                       searchPlaceholder="Search branch..."
                       options={BRANCHES}
-                      className="w-[45%] sm:w-auto"
-                      triggerClassName="w-full sm:w-52"
+                      triggerClassName="max-w-[220px]"
+                    />
+
+                    <FilterPillSelect
+                      value={filters.campus}
+                      onValueChange={(value) => handleFilterChange("campus", value)}
+                      onClear={() => handleFilterChange("campus", "")}
+                      placeholder="Campus"
+                      options={CAMPUSES}
+                      triggerClassName="w-auto"
                     />
 
                     <FilterPillSelect
                       value={filters.connectionFilter === "all" ? "" : filters.connectionFilter}
                       onValueChange={(value) => handleFilterChange("connectionFilter", value)}
                       onClear={() => handleFilterChange("connectionFilter", "all")}
-                      placeholder="Connections"
+                      placeholder="Connection"
                       options={["connected", "not_connected"]}
-                      labels={{ connected: "Connected", not_connected: "Not Connected" }}
-                      className="w-[45%] sm:w-auto"
-                      triggerClassName="w-full sm:w-40"
+                      labels={{ connected: "Connected", not_connected: "Not connected" }}
+                      triggerClassName="w-auto"
                     />
 
-                    <FilterPillSelect
-                      value={filters.roleFilter === "all" ? "" : filters.roleFilter}
-                      onValueChange={(value) => handleFilterChange("roleFilter", value)}
-                      onClear={() => handleFilterChange("roleFilter", "all")}
-                      placeholder="User Type"
-                      options={["alumni", "student", "faculty"]}
-                      labels={{ alumni: "Alumni", student: "Students", faculty: "Faculty" }}
-                      className="w-[45%] sm:w-auto"
-                      triggerClassName="w-full sm:w-36"
-                    />
-
-                    <div className="flex-1" />
-
-                    {/* Advanced toggle — extends this section inline instead of opening a modal */}
-                    <Button
-                      variant="ghost"
+                    <button
+                      type="button"
                       onClick={() => setAdvancedOpen((open) => !open)}
                       aria-expanded={advancedOpen}
-                      className="text-primary hover:bg-primary/10 hover:text-primary h-10 relative rounded-full text-label-md"
+                      className={cn("chip", advancedFilterCount > 0 && "is-on")}
                     >
-                      <Filter className="h-4 w-4 mr-1.5" />
-                      Advanced
+                      <Filter className="h-3.5 w-3.5" aria-hidden="true" />
+                      More filters
                       {advancedFilterCount > 0 && (
-                        <Badge variant="secondary" className="ml-2 bg-primary text-primary-foreground hover:bg-primary px-1.5 py-0 min-w-[20px] flex items-center justify-center rounded-full">
+                        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-vermilion px-1.5 text-[11px] font-bold text-white">
                           {advancedFilterCount}
-                        </Badge>
+                        </span>
                       )}
                       <ChevronDown
-                        className={cn(
-                          "h-4 w-4 ml-1 transition-transform duration-200",
-                          advancedOpen && "rotate-180"
-                        )}
+                        className={cn("h-3.5 w-3.5 transition-transform duration-200", advancedOpen && "rotate-180")}
+                        aria-hidden="true"
                       />
-                    </Button>
+                    </button>
                   </div>
 
                   {/* Advanced Panel — extends the filter section in place */}
                   {advancedOpen && (
-                    <div className="rounded-card border border-border bg-card p-4 md:p-6 space-y-6 animate-in fade-in slide-in-from-top-2 duration-200">
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="space-y-4 rounded-[22px] bg-[var(--g-soft)] p-4 animate-in fade-in slide-in-from-top-2 duration-200 md:p-5">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         {/* Company Filter */}
                         <div className="space-y-2">
-                          <Label htmlFor="company" className="text-foreground">
+                          <Label htmlFor="company" className="text-[13px] font-semibold text-foreground">
                             Company
                           </Label>
                           <Input
@@ -308,13 +368,13 @@ const AlumniDirectory = () => {
                             onChange={(e) =>
                               handleFilterChange("company", e.target.value)
                             }
-                            className="bg-background border-input text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring"
+                            className="h-10 rounded-xl border-0 bg-card text-[13.5px] shadow-[0_0_0_1px_var(--g-line)] placeholder:text-muted-foreground focus-visible:ring-0"
                           />
                         </div>
 
                         {/* City Filter */}
                         <div className="space-y-2">
-                          <Label htmlFor="city" className="text-foreground">
+                          <Label htmlFor="city" className="text-[13px] font-semibold text-foreground">
                             City
                           </Label>
                           <Input
@@ -324,13 +384,13 @@ const AlumniDirectory = () => {
                             onChange={(e) =>
                               handleFilterChange("city", e.target.value)
                             }
-                            className="bg-background border-input text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring"
+                            className="h-10 rounded-xl border-0 bg-card text-[13.5px] shadow-[0_0_0_1px_var(--g-line)] placeholder:text-muted-foreground focus-visible:ring-0"
                           />
                         </div>
 
                         {/* Country Filter */}
                         <div className="space-y-2">
-                          <Label htmlFor="country" className="text-foreground">
+                          <Label htmlFor="country" className="text-[13px] font-semibold text-foreground">
                             Country
                           </Label>
                           <Input
@@ -340,30 +400,15 @@ const AlumniDirectory = () => {
                             onChange={(e) =>
                               handleFilterChange("country", e.target.value)
                             }
-                            className="bg-background border-input text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring"
+                            className="h-10 rounded-xl border-0 bg-card text-[13.5px] shadow-[0_0_0_1px_var(--g-line)] placeholder:text-muted-foreground focus-visible:ring-0"
                           />
                         </div>
 
-                        {/* Campus Filter */}
-                        <div className="space-y-2">
-                          <Label className="text-foreground">
-                            Campus
-                          </Label>
-                          <FilterPillSelect
-                            value={filters.campus}
-                            onValueChange={(value) => handleFilterChange("campus", value)}
-                            onClear={() => handleFilterChange("campus", "")}
-                            placeholder="All Campuses"
-                            options={CAMPUSES}
-                            className="w-full"
-                            triggerClassName="w-full h-10 border-input bg-background rounded-md px-3"
-                          />
-                        </div>
                       </div>
 
                       {/* Skills Filter */}
                       <div className="space-y-2">
-                        <Label htmlFor="skills" className="text-foreground">
+                        <Label htmlFor="skills" className="text-[13px] font-semibold text-foreground">
                           Skills
                         </Label>
                         <div className="flex gap-2">
@@ -378,42 +423,38 @@ const AlumniDirectory = () => {
                                 handleAddSkill();
                               }
                             }}
-                            className="bg-background border-input text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring"
+                            className="h-10 rounded-xl border-0 bg-card text-[13.5px] shadow-[0_0_0_1px_var(--g-line)] placeholder:text-muted-foreground focus-visible:ring-0"
                           />
-                          <Button
-                            type="button"
-                            onClick={handleAddSkill}
-                            variant="outline"
-                            className="border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground"
-                          >
+                          <button type="button" onClick={handleAddSkill} className="btn-gl">
                             Add
-                          </Button>
+                          </button>
                         </div>
                         {filters.skills.length > 0 && (
                           <div className="flex flex-wrap gap-2 mt-2">
                             {filters.skills.map((skill, index) => (
-                              <Badge
+                              <button
                                 key={index}
-                                variant="secondary"
-                                className="gap-1 cursor-pointer bg-accent text-foreground hover:bg-accent/80 border border-border"
+                                type="button"
+                                className="tag bg-card shadow-[inset_0_0_0_1px_var(--g-line)] hover:shadow-[inset_0_0_0_1px_var(--g-line-strong)]"
                                 onClick={() => handleRemoveSkill(skill)}
+                                aria-label={`Remove ${skill}`}
                               >
                                 {skill}
-                                <X className="h-3 w-3" />
-                              </Badge>
+                                <X className="h-3 w-3" aria-hidden="true" />
+                              </button>
                             ))}
                           </div>
                         )}
                       </div>
 
-                      <div className="flex justify-end pt-2 border-t border-border">
-                        <Button
-                          variant="ghost"
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
                           onClick={handleClearAdvancedFilters}
-                          className="text-muted-foreground hover:text-foreground"
+                          className="text-[13px] font-bold text-muted-foreground hover:text-foreground"
                         >
-                          Clear Advanced Filters
-                        </Button>
+                          Clear these filters
+                        </button>
                       </div>
                     </div>
                   )}
@@ -422,32 +463,26 @@ const AlumniDirectory = () => {
 
               {/* Results */}
               {isLoading ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8 auto-rows-fr">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(232px,1fr))] gap-4 mb-6">
                   {Array.from({ length: Math.max(alumni.length, itemsPerPage) }).map((_, i) => (
                     <AlumniCardSkeleton key={i} />
                   ))}
                 </div>
               ) : !hasSearched ? (
                 <EmptyState
-                  icon={
-                    <GraduationCap className="h-20 w-20 text-primary/30 mx-auto" />
-                  }
-                  title="Ready to Connect? 🎓"
-                  description="Use the search bar and filters above to find alumni"
+                  icon={<Glyph name="network" active size={44} className="mx-auto" />}
+                  title="Find your people"
+                  description="Search by name, or narrow down by batch, branch or campus."
                 />
               ) : alumni.length === 0 ? (
                 <EmptyState
-                  icon={<Search className="h-12 w-12 text-muted-foreground mx-auto" />}
-                  title="No Results Found"
-                  description="We couldn't find any alumni matching your search."
+                  icon={<Glyph name="network" size={44} className="mx-auto" />}
+                  title="No one matches that"
+                  description="Try a shorter name or fewer filters."
                   action={
-                    <Button
-                      onClick={handleClearResults}
-                      variant="outline"
-                      className="mt-4 bg-background text-foreground border-border hover:bg-accent hover:text-foreground"
-                    >
-                      Clear Search
-                    </Button>
+                    <button type="button" onClick={handleClearResults} className="btn-gl mt-4">
+                      Clear search
+                    </button>
                   }
                 />
               ) : (
@@ -459,27 +494,29 @@ const AlumniDirectory = () => {
                       <>
                         {filteredAlumni.length === 0 ? (
                           <EmptyState
-                            icon="🔍"
-                            title="No Results Found"
-                            description="No alumni match your selected filters"
+                            icon={<Glyph name="network" size={44} className="mx-auto" />}
+                            title="No one matches these filters"
+                            description="Loosen a filter or two and try again."
                             action={
-                              <Button
-                                onClick={handleClearResults}
-                                variant="outline"
-                                className="border-primary/50 text-primary hover:bg-primary/10 hover:text-primary bg-transparent"
-                              >
-                                Clear All Filters
-                              </Button>
+                              <button type="button" onClick={handleClearResults} className="btn-gl">
+                                Clear all filters
+                              </button>
                             }
                           />
                         ) : (
                           <>
+                            <div className="mb-4 flex items-baseline justify-between gap-2">
+                              <h2 className="dash-h2">{HEADINGS[filters.roleFilter] ?? "People"}</h2>
+                              <span className="text-[13px] text-muted-foreground">
+                                {filteredAlumni.length} shown
+                              </span>
+                            </div>
                             {/* Alumni Grid */}
                             {/* Keyed on the page so paging re-runs the
                                 cascade rather than swapping cards silently. */}
                             <div
                               key={currentPage}
-                              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8 auto-rows-fr"
+                              className="grid grid-cols-[repeat(auto-fill,minmax(232px,1fr))] gap-4 mb-6"
                             >
                               {filteredAlumni.map((alumnus, index) => (
                                 <AlumniCard
@@ -487,6 +524,7 @@ const AlumniDirectory = () => {
                                   alumni={alumnus}
                                   index={index}
                                   onConnect={handleConnect}
+                                  onMessage={handleMessage}
                                   onClick={() =>
                                     navigate(
                                       `/dashboard/alumni/${alumnus.user._id}`

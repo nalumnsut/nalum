@@ -1,24 +1,29 @@
-import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Bell, CheckCheck, Inbox, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { NotificationItem } from "@/components/NotificationItem";
+import { Bell, Loader2 } from "lucide-react";
+import { NotificationFilter, NotificationGroups, NotificationEmpty } from "@/components/NotificationList";
 import { useNotifications } from "@/context/NotificationContext";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { toast } from "sonner";
 import { useEffect, useState } from "react";
 
 const MobileNotifications = () => {
-  const navigate = useNavigate();
   const {
     notifications,
     loading,
     unreadCount,
-    markAllAsRead
+    markAllAsRead,
+    fetchNotifications
   } = useNotifications();
+
+  // The context only loads once the socket connects; refresh on open so the
+  // page isn't empty on a slow or dropped connection (the popover does too).
+  useEffect(() => {
+    fetchNotifications();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const { isSupported, permission, subscribe } = usePushNotifications();
   const [showPushPrompt, setShowPushPrompt] = useState(false);
+  const [filter, setFilter] = useState<'all' | 'unread'>('all');
 
   useEffect(() => {
     // Debug logging
@@ -78,153 +83,57 @@ const MobileNotifications = () => {
     }
   };
 
-  return (
-    <div className="flex flex-col h-[100dvh] bg-background text-foreground">
-      {/* Header - Fixed at top */}
-      <div className="fixed top-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-xl border-b border-border px-4 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => navigate(-1)}
-            className="text-muted-foreground hover:text-foreground hover:bg-muted"
-          >
-            <ArrowLeft className="h-6 w-6" />
-          </Button>
-          <div className="flex items-center gap-2">
-            <Bell className="h-6 w-6 text-muted-foreground" />
-            <h1 className="text-xl font-semibold text-foreground">Notifications</h1>
-          </div>
-        </div>
+  const unread = notifications.filter(n => !n.read);
+  const shown = filter === 'unread' ? unread : notifications;
 
+  return (
+    <div className="text-foreground">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="dash-h1">Notifications</h1>
         {unreadCount > 0 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={markAllAsRead}
-            className="text-xs text-muted-foreground hover:text-foreground hover:bg-muted"
-          >
-            <CheckCheck className="h-4 w-4 mr-1" />
-            Mark all read
-          </Button>
+          <button onClick={markAllAsRead} className="text-[13px] font-semibold text-muted-foreground hover:text-foreground hover:underline">
+            Mark all as read
+          </button>
         )}
       </div>
+      <div className="mt-3">
+        <NotificationFilter value={filter} onChange={setFilter} unreadCount={unreadCount} />
+      </div>
 
-      {/* Content - Below header */}
-      <div className="flex-1 overflow-hidden mt-16">
-        {/* Push Notification Status Banner (for debugging) */}
-        {!isSupported() && (
-          <div className="mx-4 mt-4 p-4 bg-warning-subtle border border-warning/30 rounded-lg">
-            <div className="flex items-start gap-3">
-              <Bell className="h-5 w-5 text-warning mt-0.5 flex-shrink-0" />
-              <div className="flex-1 min-w-0">
-                <h3 className="text-sm font-medium text-foreground mb-1">
-                  Push Notifications Not Supported
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  Your browser doesn't support push notifications. Try using Chrome, Firefox, or Edge on desktop/Android.
-                </p>
-              </div>
-            </div>
+      {!isSupported() && (
+        <div className="mt-3 flex items-start gap-3 rounded-2xl bg-[var(--g-soft)] p-3">
+          <Bell className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+          <p className="text-[12.5px] text-muted-foreground">Your browser doesn't support push notifications.</p>
+        </div>
+      )}
+      {permission === 'denied' && (
+        <div className="mt-3 flex items-start gap-3 rounded-2xl bg-[var(--g-soft)] p-3">
+          <Bell className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+          <p className="text-[12.5px] text-muted-foreground">
+            Push notifications are blocked. Allow notifications for this site in your browser settings, then refresh.
+          </p>
+        </div>
+      )}
+      {showPushPrompt && (
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-[var(--g-soft)] p-3">
+          <p className="text-[12.5px] text-foreground">Get push alerts even when the app is closed.</p>
+          <div className="flex gap-2">
+            <button onClick={handleEnablePush} className="btn-ink h-8 px-3 text-[12.5px]">Enable</button>
+            <button onClick={() => setShowPushPrompt(false)} className="btn-gl h-8 px-3 text-[12.5px]">Later</button>
           </div>
-        )}
+        </div>
+      )}
 
-        {permission === 'denied' && (
-          <div className="mx-4 mt-4 p-4 bg-destructive/10 border border-destructive/30 rounded-lg">
-            <div className="flex items-start gap-3">
-              <Bell className="h-5 w-5 text-destructive mt-0.5 flex-shrink-0" />
-              <div className="flex-1 min-w-0">
-                <h3 className="text-sm font-medium text-foreground mb-1">
-                  Push Notifications Blocked
-                </h3>
-                <p className="text-xs text-muted-foreground mb-2">
-                  You've blocked push notifications for this site. To enable them:
-                </p>
-                <ol className="text-xs text-muted-foreground list-decimal list-inside space-y-1">
-                  <li>Click the lock icon in your browser's address bar</li>
-                  <li>Find "Notifications" in the permissions</li>
-                  <li>Change it to "Allow"</li>
-                  <li>Refresh this page</li>
-                </ol>
-              </div>
-            </div>
+      <div className="-mx-2 mt-1">
+        {loading ? (
+          <div className="flex h-64 items-center justify-center">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
+        ) : shown.length === 0 ? (
+          <NotificationEmpty unreadOnly={filter === 'unread'} />
+        ) : (
+          <NotificationGroups items={shown} onClose={() => {}} />
         )}
-
-        {permission === 'granted' && (
-          <div className="mx-4 mt-4 p-4 bg-success-subtle border border-success/30 rounded-lg">
-            <div className="flex items-start gap-3">
-              <CheckCheck className="h-5 w-5 text-success mt-0.5 flex-shrink-0" />
-              <div className="flex-1 min-w-0">
-                <h3 className="text-sm font-medium text-foreground mb-1">
-                  Push Notifications Enabled
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  You'll receive push notifications even when the app is closed.
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Push Notification Prompt */}
-        {showPushPrompt && (
-          <div className="mx-4 mt-4 p-4 bg-primary-subtle/40 border border-primary/20 rounded-lg">
-            <div className="flex items-start gap-3">
-              <Bell className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
-              <div className="flex-1 min-w-0">
-                <h3 className="text-sm font-medium text-foreground mb-1">
-                  Enable Push Notifications
-                </h3>
-                <p className="text-xs text-muted-foreground mb-3">
-                  Stay updated with real-time notifications even when you're not using the app.
-                </p>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    onClick={handleEnablePush}
-                    className="bg-primary hover:bg-primary-hover text-primary-foreground text-xs h-8"
-                  >
-                    Enable
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setShowPushPrompt(false)}
-                    className="text-muted-foreground hover:text-foreground hover:bg-muted text-xs h-8"
-                  >
-                    Later
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Notifications List */}
-        <ScrollArea className="h-full">
-          {loading ? (
-            <div className="flex items-center justify-center h-64">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            </div>
-          ) : notifications.filter(n => !n.read).length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-64 text-muted-foreground px-4">
-              <Inbox className="h-16 w-16 mb-4 opacity-30" />
-              <p className="text-lg font-medium text-foreground">No notifications</p>
-              <p className="text-sm text-muted-foreground text-center mt-2">
-                You're all caught up! You'll see notifications here when you receive connection requests, messages, or updates.
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y divide-border">
-              {notifications.filter(n => !n.read).map((notification) => (
-                <div key={notification.id} className="px-4">
-                  <NotificationItem notification={notification} onClose={() => {}} />
-                </div>
-              ))}
-            </div>
-          )}
-        </ScrollArea>
       </div>
     </div>
   );

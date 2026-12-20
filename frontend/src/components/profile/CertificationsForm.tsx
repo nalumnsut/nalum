@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { X, Pencil } from 'lucide-react';
 
 interface Certification {
@@ -48,35 +47,32 @@ const CertificationsForm: React.FC<CertificationsFormProps> = ({ certifications,
   };
 
   return (
-    <div>
-      <div className="flex gap-2 mb-4">
+    <div className="space-y-4">
+      <ul className="divide-y divide-[var(--g-hair)]">
+        {certifications.map((cert, index) => (
+          <li key={index} className="flex items-start gap-3 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] font-extrabold [overflow-wrap:anywhere]">{cert.title}</p>
+            </div>
+            <Button type="button" onClick={() => handleEdit(index)} className="btn-gl btn-icon h-9 w-9" aria-label="Edit">
+              <Pencil className="h-4 w-4" />
+            </Button>
+            <Button type="button" onClick={() => handleRemove(index)} className="btn-gl btn-icon h-9 w-9" aria-label="Remove">
+              <X className="h-4 w-4" />
+            </Button>
+          </li>
+        ))}
+      </ul>
+
+      <div className="flex gap-2 rounded-[18px] bg-[var(--g-soft)] p-4">
         <Input
           value={currentCertification.title}
           onChange={(e) => handleInputChange(e.target.value)}
           placeholder="Certification title"
-          className="bg-white/80 border-gray-300 text-black"
         />
-        <Button onClick={handleAddOrUpdate} disabled={certifications.length >= 5 && editingIndex === null}>
-          {editingIndex !== null ? 'Update' : 'Add'}
+        <Button type="button" onClick={handleAddOrUpdate} disabled={certifications.length >= 5 && editingIndex === null} className="btn-ink shrink-0">
+          {editingIndex !== null ? 'Save' : 'Add'}
         </Button>
-      </div>
-
-      <div className="space-y-4">
-        {certifications.map((cert, index) => (
-          <Card key={index} className="bg-white/10 text-white">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-lg">{cert.title}</CardTitle>
-              <div>
-                <Button variant="ghost" size="icon" onClick={() => handleEdit(index)}>
-                  <Pencil className="h-4 w-4" />
-                </Button>
-                <Button variant="ghost" size="icon" onClick={() => handleRemove(index)}>
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-            </CardHeader>
-          </Card>
-        ))}
       </div>
     </div>
   );

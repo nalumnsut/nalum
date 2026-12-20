@@ -111,7 +111,7 @@ const ViewProfile = () => {
     return (
       <div className="flex-1 flex items-center justify-center py-24">
         <div className="text-center">
-          <Loader2 className="h-10 w-10 animate-spin text-primary mx-auto mb-4" />
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground mx-auto mb-4" />
           <p className="text-body-md text-muted-foreground">
             Loading profile...
           </p>
@@ -123,24 +123,24 @@ const ViewProfile = () => {
   if (!profile) {
     return (
       <div className="flex-1 flex items-center justify-center py-24">
-        <div className="rounded-card border border-border bg-card shadow-card p-8 text-center max-w-md">
-          <p className="text-headline-sm text-foreground font-semibold mb-2">
+        <div className="dash-card p-6 text-center max-w-md">
+          <p className="dash-h2 mb-2">
             Profile not found
           </p>
-          <p className="text-body-md text-muted-foreground mb-6">
+          <p className="text-[13.5px] text-muted-foreground mb-5">
             This user profile may not exist or belongs to an administrative account. For questions or assistance, you can reach out via the Queries page.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Button
               onClick={() => navigate("/dashboard/alumni")}
               variant="outline"
-              className="w-full sm:w-auto rounded-full border-border text-foreground hover:border-primary hover:text-primary"
+              className="w-full sm:w-auto btn-gl"
             >
               Back to Directory
             </Button>
             <Button
               onClick={() => navigate("/dashboard/queries")}
-              className="w-full sm:w-auto rounded-full bg-primary hover:bg-primary-hover text-primary-foreground"
+              className="w-full sm:w-auto btn-ink"
             >
               Go to Queries
             </Button>
@@ -156,6 +156,7 @@ const ViewProfile = () => {
     <>
       <ProfileView
         profile={profile}
+        isOwn={profile.connectionStatus === "self"}
         backLabel="Back to Directory"
         onBack={() => navigate(-1)}
         actions={
@@ -163,7 +164,7 @@ const ViewProfile = () => {
             {connectionStatus === "self" ? (
               <Button
                 onClick={() => navigate("/dashboard/update-profile")}
-                className="bg-primary hover:bg-primary-hover text-primary-foreground"
+                className="btn-gl"
               >
                 <Pencil className="h-4 w-4 mr-2" />
                 Edit Profile
@@ -172,7 +173,7 @@ const ViewProfile = () => {
               <Button
                 onClick={handleMessage}
                 disabled={createConversation.isPending}
-                className="bg-primary hover:bg-primary-hover text-primary-foreground"
+                className="btn-gl"
               >
                 {createConversation.isPending ? (
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -211,7 +212,7 @@ const ViewProfile = () => {
             ) : (
               <Button
                 onClick={() => setShowConnectionDialog(true)}
-                className="bg-primary hover:bg-primary-hover text-primary-foreground"
+                className="btn-ink"
               >
                 <UserPlus className="h-4 w-4 mr-2" />
                 Connect

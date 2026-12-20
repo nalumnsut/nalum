@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
-import { Globe, TrendingUp, Building2, Layers, Search, X } from 'lucide-react';
+import { useState } from 'react';
+import { Search, X } from 'lucide-react';
 
 // Company data with categories
 type Company = {
@@ -125,74 +125,11 @@ const companies: Company[] = [
     { name: 'Jarvis Consulting', logo: '/benefits/learnings/logos/Jarvis Consulting.jpeg', category: 'Hybrid' },
 ];
 
-const stats = [
-    { label: 'Alumni Worldwide', value: 10000, suffix: '+', icon: Globe },
-    { label: 'Countries', value: 50, suffix: '+', icon: TrendingUp },
-    { label: 'Top Companies', value: 200, suffix: '+', icon: Building2 },
-    { label: 'Industry Domains', value: 15, suffix: '+', icon: Layers },
-];
-
 // Divide companies into 4 rows for marquee
 const row1Companies = companies.filter((_, i) => i % 4 === 0);
 const row2Companies = companies.filter((_, i) => i % 4 === 1);
 const row3Companies = companies.filter((_, i) => i % 4 === 2);
 const row4Companies = companies.filter((_, i) => i % 4 === 3);
-
-// Counter animation hook
-const useCountUp = (end: number, duration: number = 2000) => {
-    const [count, setCount] = useState(0);
-    const [hasStarted, setHasStarted] = useState(false);
-
-    useEffect(() => {
-        if (!hasStarted) return;
-
-        const increment = end / (duration / 16);
-        let current = 0;
-
-        const timer = setInterval(() => {
-            current += increment;
-            if (current >= end) {
-                setCount(end);
-                clearInterval(timer);
-            } else {
-                setCount(Math.floor(current));
-            }
-        }, 16);
-
-        return () => clearInterval(timer);
-    }, [end, duration, hasStarted]);
-
-    return { count, startCounting: () => setHasStarted(true) };
-};
-
-const CounterCard = ({ label, value, suffix }: { label: string; value: number; suffix: string }) => {
-    const { count, startCounting } = useCountUp(value);
-    const ref = useRef(null);
-
-    useEffect(() => {
-        const observer = new IntersectionObserver(
-            (entries) => {
-                if (entries[0].isIntersecting) {
-                    startCounting();
-                }
-            },
-            { threshold: 0.5 }
-        );
-
-        if (ref.current) observer.observe(ref.current);
-
-        return () => observer.disconnect();
-    }, [startCounting]);
-
-    return (
-        <div ref={ref} className="text-center">
-            <div className="text-3xl md:text-6xl font-bold text-nsut-maroon mb-2">
-                {count.toLocaleString()}{suffix}
-            </div>
-            <div className="text-sm text-gray-600 font-medium uppercase tracking-wide">{label}</div>
-        </div>
-    );
-};
 
 const LogoMarqueeRow = ({ rowCompanies, duration, onClick }: { rowCompanies: Company[]; duration: number; onClick: () => void }) => {
     // Duplicate array 2 times for seamless infinite loop (need exactly 2 copies for -50% translateX)

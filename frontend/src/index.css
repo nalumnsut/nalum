@@ -147,6 +147,187 @@
     --elevation-1: 0 4px 20px rgb(0 0 0 / 0.4);
     --elevation-2: 0 12px 32px rgb(0 0 0 / 0.55);
   }
+
+  /*
+   * "Graphite and vermilion" — the /dashboard look (approved 2026-12-18).
+   * DashboardLayout puts this class on <html> while it is mounted, so every
+   * shadcn component inside the dashboard, portals included, picks it up and
+   * the public pages keep the Academic Prestige tokens above.
+   *
+   * Ink does the work (flat primary = #141414); vermilion only marks what is
+   * active or new. Gradients live inside icon glyphs and on the one gradient
+   * call-to-action (.btn-ask), never on surfaces.
+   */
+  .theme-graphite {
+    --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system,
+      BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+      "Noto Sans", sans-serif;
+
+    --background: 60 8% 93%;            /* #EEEEEB ground          */
+    --foreground: 0 0% 8%;              /* #141414 ink             */
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 8%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 8%;
+
+    --primary: 0 0% 8%;                 /* flat ink buttons        */
+    --primary-foreground: 0 0% 100%;
+    --primary-hover: 0 0% 18%;
+    --primary-active: 0 0% 0%;
+    --primary-subtle: 12 75% 94%;       /* #FBE7E2 soft vermilion  */
+    --primary-subtle-foreground: 10 80% 31%; /* #8E2510            */
+
+    --secondary: 60 10% 95%;            /* #F4F4F1                 */
+    --secondary-foreground: 0 0% 8%;
+    --muted: 60 9% 94%;                 /* #F1F1EE                 */
+    --muted-foreground: 228 3% 35%;     /* #55565B secondary text  */
+    --accent: 60 10% 95%;               /* neutral row/menu hover  */
+    --accent-foreground: 0 0% 8%;
+
+    --border: 60 9% 90%;                /* #E6E6E2 hairline        */
+    --input: 60 7% 86%;                 /* #DDDDD8                 */
+    --ring: 0 0% 8%;
+    --radius: 0.75rem;
+
+    --surface-lowest: 0 0% 100%;
+    --surface-low: 60 11% 96%;          /* #F6F6F3 */
+    --surface: 60 8% 93%;
+    --surface-container: 60 9% 94%;
+    --surface-container-high: 60 7% 91%;
+    --surface-container-highest: 60 6% 88%;
+    --inverse-surface: 0 0% 8%;
+    --inverse-foreground: 0 0% 100%;
+
+    --slate: 228 3% 35%;
+    --tertiary: 0 0% 8%;
+    --tertiary-foreground: 0 0% 100%;
+
+
+    /* Graphite raw palette, swapped wholesale in dark mode. */
+    --g-ink: #141414;
+    --g-hair: #ECECE8;
+    --g-line: #E1E1DC;
+    --g-line-strong: #C9C9C3;
+    --g-tonal: #F1F1ED;
+    --g-tonal-hover: #E7E7E2;
+    --g-field: #F4F4F1;
+    --g-soft: #F6F6F3;
+    --g-text2: #3D3E42;
+    --g-placeholder: #8A8B8F;
+    --g-bar: #141414;
+    --g-btn-top: #2E2E2E;
+    --g-btn-bot: #141414;
+    --g-btn-fg: #FFFFFF;
+
+    --vermilion: 3 72% 42%;             /* #B9271E crimson (NSUT); badges, new, active */
+    --vermilion-foreground: 0 0% 100%;
+
+    /* Flat: hairlines separate things, not shadows. */
+    --elevation-1: 0 0 0 1px rgb(20 20 20 / 0.04);
+    --elevation-2: 0 12px 32px rgb(20 20 20 / 0.12), 0 0 0 1px rgb(20 20 20 / 0.06);
+
+    --gutter: 20px;
+    --card-padding: 16px;
+
+    /* Tighter type scale for an app UI (the public site keeps its own). */
+    --fs-headline-xl: 30px;   --lh-headline-xl: 36px;
+    --fs-headline-lg: 24px;   --lh-headline-lg: 30px;
+    --fs-headline-lg-mobile: 22px; --lh-headline-lg-mobile: 28px;
+    --fs-headline-md: 17px;   --lh-headline-md: 24px;
+    --fs-body-lg: 15px;       --lh-body-lg: 22px;
+    --fs-body-md: 14px;       --lh-body-md: 21px;
+    --fs-body-sm: 13px;       --lh-body-sm: 19px;
+    --fs-label-md: 13px;
+    --fs-label-sm: 12px;
+    --fs-base: 14px;          --lh-base: 21px;
+    --fs-lg: 16px;            --lh-lg: 24px;
+    --fs-xl: 18px;            --lh-xl: 26px;
+    --fs-2xl: 21px;           --lh-2xl: 28px;
+    --fs-3xl: 26px;           --lh-3xl: 32px;
+  }
+
+  /* Dashboard dark mode. DashboardLayout adds .dark next to .theme-graphite
+     when the viewer picks it; the public site stays light. Ink inverts:
+     primary buttons and active chips become light-on-dark. */
+  .theme-graphite.dark {
+    color-scheme: dark;
+    --background: 0 0% 5%;
+    --foreground: 0 0% 93%;
+    --card: 0 0% 9%;
+    --card-foreground: 0 0% 93%;
+    --popover: 0 0% 11%;
+    --popover-foreground: 0 0% 93%;
+    --primary: 0 0% 93%;
+    --primary-foreground: 0 0% 8%;
+    --primary-hover: 0 0% 85%;
+    --primary-active: 0 0% 100%;
+    --primary-subtle: 10 40% 17%;
+    --primary-subtle-foreground: 12 90% 76%;
+    --secondary: 0 0% 14%;
+    --secondary-foreground: 0 0% 93%;
+    --muted: 0 0% 14%;
+    --muted-foreground: 0 0% 62%;
+    --accent: 0 0% 15%;
+    --accent-foreground: 0 0% 93%;
+    --border: 0 0% 18%;
+    --input: 0 0% 22%;
+    --ring: 0 0% 85%;
+    --surface-lowest: 0 0% 9%;
+    --surface-low: 0 0% 11%;
+    --surface: 0 0% 5%;
+    --surface-container: 0 0% 12%;
+    --surface-container-high: 0 0% 15%;
+    --surface-container-highest: 0 0% 18%;
+    --inverse-surface: 0 0% 93%;
+    --inverse-foreground: 0 0% 8%;
+    --slate: 0 0% 62%;
+    --tertiary: 0 0% 93%;
+    --tertiary-foreground: 0 0% 8%;
+    --vermilion: 3 72% 56%;
+    --success-subtle: 150 30% 15%;
+    --warning-subtle: 36 40% 15%;
+
+    --g-ink: #EDEDED;
+    --g-hair: #242424;
+    --g-line: #2E2E2E;
+    --g-line-strong: #454545;
+    --g-tonal: #222222;
+    --g-tonal-hover: #2C2C2C;
+    --g-field: #1D1D1D;
+    --g-soft: #1A1A1A;
+    --g-text2: #C9C9CC;
+    --g-placeholder: #77777B;
+    --g-bar: #232323;
+    --g-btn-top: #FFFFFF;
+    --g-btn-bot: #D9D9D5;
+    --g-btn-fg: #141414;
+  }
+  .theme-graphite.dark .av-sheen {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
+  }
+
+  .theme-graphite body {
+    font-size: 14px;
+    line-height: 21px;
+  }
+
+  /* Inside the dashboard the shadcn default button is the lit-ink pill. */
+  .theme-graphite .btn-default-variant {
+    background-image: linear-gradient(180deg, #2E2E2E 0%, #141414 100%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 4px 12px rgb(20 20 20 / 0.18);
+    border-radius: 9999px;
+  }
+  .theme-graphite .btn-default-variant:hover {
+    filter: brightness(1.25);
+  }
+
+  /* The third-party help chatbot floats bottom-right, exactly where the
+     phone tab bar and Create button sit. Keep it off phones in the dashboard. */
+  @media (max-width: 767px) {
+    .theme-graphite digiiq-chatbot {
+      display: none !important;
+    }
+  }
 }
 
 @layer base {
@@ -311,6 +492,212 @@
 
   .ap-table tbody tr:hover {
     background-color: hsl(var(--primary) / 0.02);
+  }
+
+  /* ---- Graphite dashboard primitives ------------------------------------ */
+  /* Sizes follow the approved mock: 13–14px UI text, 40px buttons, 36px
+     filter chips, 30px page titles. Gradients are allowed in exactly four
+     places: icon glyphs, buttons, date tiles and avatars. Surfaces stay flat. */
+
+  /* Page title / section title / page subtitle */
+  .dash-h1 {
+    @apply text-[24px] font-extrabold leading-[1.15] tracking-[-0.03em] text-foreground md:text-[30px];
+  }
+  .dash-h2 {
+    @apply text-[17px] font-extrabold leading-6 tracking-[-0.02em] text-foreground;
+  }
+  .dash-sub {
+    @apply mt-1 text-[14px] leading-5 text-muted-foreground;
+  }
+
+  /* Small uppercase section label ("TODAY", "MORE"). */
+  .dash-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 16px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    @apply text-muted-foreground;
+  }
+
+  /* Buttons. All share one shape; pick the finish. */
+  .btn-ink,
+  .btn-gl,
+  .btn-accent,
+  .btn-ask {
+    @apply inline-flex h-10 select-none items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-[13.5px] font-bold transition-[filter,box-shadow,transform] duration-150 disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-ink:active,
+  .btn-gl:active,
+  .btn-accent:active,
+  .btn-ask:active {
+    transform: translateY(1px);
+  }
+  /* Primary: lit ink. */
+  .btn-ink {
+    color: var(--g-btn-fg);
+    background: linear-gradient(180deg, var(--g-btn-top) 0%, var(--g-btn-bot) 100%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 4px 12px rgb(20 20 20 / 0.18);
+  }
+  .btn-ink:hover {
+    filter: brightness(1.25);
+  }
+  /* Secondary: flat warm-grey fill. On white, secondary things are tonal,
+     never glossy: same family as .field-soft, .tag and the segmented track. */
+  .btn-gl {
+    color: var(--g-ink);
+    background: var(--g-tonal);
+    transition: background-color 0.15s ease, transform 0.15s ease;
+  }
+  .btn-gl:hover {
+    background: var(--g-tonal-hover);
+  }
+  .btn-gl[aria-pressed="true"],
+  .btn-gl.is-on {
+    @apply bg-primary-subtle text-primary-subtle-foreground;
+  }
+  /* Highlight: lit vermilion, ink label. At most one per screen. */
+  .btn-accent,
+  .btn-ask {
+    color: #fff;
+    background: linear-gradient(180deg, #E2554A 0%, #B3261E 100%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 4px 12px rgb(20 20 20 / 0.12);
+  }
+  .btn-accent:hover,
+  .btn-ask:hover {
+    filter: brightness(1.04);
+  }
+  /* Round icon-only button: add to any finish. */
+  .btn-icon {
+    @apply w-10 px-0;
+  }
+
+  /* White pill with a hairline: the Today pills and quiet links. */
+  .pill-quiet {
+    @apply inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full bg-card px-3.5 text-[13px] transition-shadow;
+    box-shadow: inset 0 0 0 1px var(--g-line);
+  }
+  .pill-quiet:hover {
+    box-shadow: inset 0 0 0 1px var(--g-line-strong);
+  }
+
+  /* Filter chips: ghost when idle, flat ink when on. Use aria-pressed,
+     aria-checked or aria-selected — or add .is-on. */
+  .chip {
+    @apply inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-card px-3.5 text-[13px] font-semibold text-foreground transition-shadow;
+    box-shadow: inset 0 0 0 1px var(--g-line);
+  }
+  .chip:hover {
+    box-shadow: inset 0 0 0 1px var(--g-line-strong);
+  }
+  .chip.is-on,
+  .chip[aria-pressed="true"],
+  .chip[aria-checked="true"],
+  .chip[aria-selected="true"],
+  .chip[data-state="on"],
+  .chip[data-state="active"] {
+    @apply bg-primary font-bold text-primary-foreground;
+    box-shadow: none;
+  }
+
+  /* Segmented control: a grey track with a raised white thumb. */
+  .segmented {
+    @apply inline-flex h-10 items-center gap-0.5 rounded-full bg-[var(--g-tonal)] p-1;
+  }
+  .segmented > * {
+    @apply inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold text-[var(--g-text2)] transition-colors;
+  }
+  .segmented > .is-on,
+  .segmented > [aria-selected="true"],
+  .segmented > [aria-pressed="true"],
+  .segmented > [aria-checked="true"],
+  .segmented > [aria-current="page"],
+  .segmented > [data-state="active"] {
+    @apply bg-card font-bold text-foreground;
+    box-shadow: 0 1px 3px rgb(20 20 20 / 0.12);
+  }
+
+  /* Small neutral tag (skills, post tags, event type). */
+  .tag {
+    @apply inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--g-field)] px-2.5 text-[11.5px] font-semibold text-[var(--g-text2)];
+  }
+
+  /* Form fields. shadcn Input, Textarea and SelectTrigger carry .ui-field;
+     inside the dashboard they become soft tonal fields that turn white with
+     an ink ring on focus. Pair with .field-label / .field-hint. */
+  .theme-graphite .ui-field:not(.ui-field-plain) {
+    @apply h-11 rounded-xl border-0 bg-[var(--g-field)] px-3.5 text-[14px] text-foreground ring-offset-0 transition-[background-color,box-shadow] duration-150 placeholder:text-[var(--g-placeholder)];
+  }
+  .theme-graphite textarea.ui-field:not(.ui-field-plain) {
+    @apply h-auto min-h-[96px] py-3 leading-[1.55];
+  }
+  .theme-graphite .ui-field:not(.ui-field-plain):hover {
+    @apply bg-[var(--g-tonal-hover)];
+  }
+  .theme-graphite .ui-field:not(.ui-field-plain):focus,
+  .theme-graphite .ui-field:not(.ui-field-plain):focus-visible,
+  .theme-graphite .ui-field:not(.ui-field-plain)[data-state="open"] {
+    @apply bg-card outline-none ring-0 ring-offset-0;
+    box-shadow: 0 0 0 1px var(--g-ink), 0 0 0 4px rgb(20 20 20 / 0.08);
+  }
+  .theme-graphite .ui-field:not(.ui-field-plain)[aria-invalid="true"] {
+    box-shadow: 0 0 0 1px hsl(var(--destructive));
+  }
+  .field-label {
+    @apply mb-1.5 block text-[13px] font-semibold text-foreground;
+  }
+  .field-hint {
+    @apply mt-1.5 text-[12px] leading-snug text-muted-foreground;
+  }
+
+  /* Search field / soft input. */
+  .field-soft {
+    @apply flex h-11 items-center gap-2.5 rounded-full bg-[var(--g-field)] px-4 text-[14px] text-muted-foreground;
+  }
+  .field-soft input {
+    @apply min-w-0 flex-1 border-0 bg-transparent text-foreground outline-none placeholder:text-muted-foreground;
+  }
+
+  /* Card: white, hairline, a whisper of shadow; lifts on hover if linked. */
+  .dash-card {
+    @apply rounded-[22px] bg-card;
+    box-shadow: 0 0 0 1px var(--g-hair), 0 2px 6px rgb(20 20 20 / 0.03);
+  }
+  .dash-card-hover {
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+  }
+  .dash-card-hover:hover {
+    box-shadow: 0 0 0 1px var(--g-line-strong), 0 12px 28px rgb(20 20 20 / 0.08);
+    transform: translateY(-2px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dash-card-hover,
+    .dash-card-hover:hover {
+      transition: none;
+      transform: none;
+    }
+  }
+
+  /* Date tiles: flat warm grey, or lit ink for the one that's next. */
+  .tile-gl {
+    background: var(--g-tonal);
+    color: var(--g-ink);
+  }
+  .tile-ink {
+    background: linear-gradient(180deg, var(--g-btn-top) 0%, var(--g-btn-bot) 100%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 4px 12px rgb(20 20 20 / 0.18);
+    color: var(--g-btn-fg);
+  }
+
+  /* Soft sheen on pastel avatar gradients. */
+  .av-sheen {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), inset 0 -2px 4px rgb(0 0 0 / 0.06);
+  }
+
+  /* The white page sheet that sits on the ground beside the sidebar. */
+  .dash-sheet {
+    @apply bg-card;
+    box-shadow: 0 0 0 1px var(--g-hair);
   }
 
   /* ---- Overline -------------------------------------------------------- */
