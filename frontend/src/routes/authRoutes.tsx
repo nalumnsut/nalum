@@ -31,6 +31,6 @@ export function AuthRoutes() {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/install" element={<InstallPage />} />
-    </>
+    </Route>
   );
 }
