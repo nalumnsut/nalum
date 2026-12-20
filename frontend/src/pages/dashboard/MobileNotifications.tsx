@@ -2,8 +2,11 @@ import { Link, useNavigate } from "react-router-dom";
 import { getPlatform, isStandalone } from "@/lib/pwa";
 import { ArrowLeft, Bell, CheckCheck, Inbox, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { NotificationItem } from "@/components/NotificationItem";
+import {
+  NotificationFilter,
+  NotificationEmpty,
+  NotificationGroups
+} from "@/components/NotificationList";
 import { useNotifications } from "@/context/NotificationContext";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { toast } from "sonner";
@@ -176,8 +179,8 @@ const MobileNotifications = () => {
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       <div className="-mx-2 mt-1">
         {loading ? (
