@@ -8,7 +8,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { X, Linkedin, Github, Instagram, Facebook, Link } from 'lucide-react';
 
 // The types of social networks we support
@@ -55,9 +54,9 @@ const SocialMediaForm: React.FC<SocialMediaFormProps> = ({ socialLinks, setSocia
 
   return (
     <div>
-      <div className="flex flex-col md:flex-row gap-2 mb-4 p-4 border rounded-lg">
+      <div className="flex flex-col gap-2 rounded-[18px] bg-[var(--g-soft)] p-4 md:flex-row">
         <Select onValueChange={(val) => setSelectedNetwork(val as SocialNetwork)} value={selectedNetwork}>
-          <SelectTrigger className="bg-white/80 text-black">
+          <SelectTrigger >
             <SelectValue placeholder="Select a network" />
           </SelectTrigger>
           <SelectContent>
@@ -75,30 +74,26 @@ const SocialMediaForm: React.FC<SocialMediaFormProps> = ({ socialLinks, setSocia
           value={currentUrl}
           onChange={(e) => setCurrentUrl(e.target.value)}
           placeholder="https://..."
-          className="bg-white/80 border-gray-300 text-black"
+          
         />
-        <Button onClick={handleAddLink} disabled={!selectedNetwork || !currentUrl}>
+        <Button type="button" onClick={handleAddLink} disabled={!selectedNetwork || !currentUrl} className="btn-ink shrink-0">
           Add Link
         </Button>
       </div>
 
-      <div className="space-y-4">
+      <ul className="mb-4 divide-y divide-[var(--g-hair)]">
         {socialLinks.map((link) => (
-          <Card key={link.network} className="bg-white/10 text-white">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div className="flex items-center gap-3">
-                {ALL_NETWORKS.find(n => n.name === link.network)?.icon}
-                <a href={link.url} target="_blank" rel="noopener noreferrer" className="hover:underline">
-                  {link.url}
-                </a>
-              </div>
-              <Button variant="ghost" size="icon" onClick={() => handleRemoveLink(link.network)}>
-                <X className="h-4 w-4" />
-              </Button>
-            </CardHeader>
-          </Card>
+          <li key={link.network} className="flex items-center gap-3 py-3">
+            <span className="text-muted-foreground">{ALL_NETWORKS.find(n => n.name === link.network)?.icon}</span>
+            <a href={link.url} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1 truncate text-[13.5px] hover:underline">
+              {link.url}
+            </a>
+            <Button type="button" onClick={() => handleRemoveLink(link.network)} className="btn-gl btn-icon h-9 w-9" aria-label="Remove">
+              <X className="h-4 w-4" />
+            </Button>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 };

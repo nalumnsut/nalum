@@ -1,4 +1,4 @@
-import { useCallback, useState, Suspense } from 'react';
+import { useCallback, useState, Suspense, type CSSProperties } from 'react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { ContributionPopup } from '@/components/ContributionPopup';
@@ -6,7 +6,12 @@ import { LoadingAnimation } from '@/components/LoadingAnimation';
 import { ContributionPopupProvider } from '@/context/ContributionPopupContext';
 import { Outlet, useLocation } from 'react-router-dom';
 
-const Root = () => {
+interface RootProps {
+  /** Header only: no footer and no automatic contribution popup. Used by the sign-in flow. */
+  bare?: boolean;
+}
+
+const Root = ({ bare = false }: RootProps) => {
   const location = useLocation();
   const [headerHeight, setHeaderHeight] = useState(0);
   const [showIntro, setShowIntro] = useState(location.pathname === '/');
@@ -18,7 +23,10 @@ const Root = () => {
 
   return (
     <ContributionPopupProvider onOpen={openContributionPopup}>
-      <div className="flex flex-col min-h-screen">
+      <div
+        className="flex flex-col min-h-screen"
+        style={{ '--header-h': `${headerHeight}px` } as CSSProperties}
+      >
         {showIntro && (
           <LoadingAnimation onAnimationComplete={() => setShowIntro(false)} />
         )}
@@ -28,9 +36,9 @@ const Root = () => {
             <Outlet />
           </Suspense>
         </main>
-        <Footer />
+        {!bare && <Footer />}
         <ContributionPopup
-          ready={!showIntro}
+          ready={!bare && !showIntro}
           openRequest={popupOpenRequest}
         />
       </div>

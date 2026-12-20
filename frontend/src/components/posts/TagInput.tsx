@@ -56,14 +56,14 @@ const TagInput = ({
             }
           }}
           placeholder={placeholder}
-          className="h-10 min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-body-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          className="h-11 min-w-0 flex-1 rounded-xl bg-[var(--g-field)] px-3.5 text-[14px] text-foreground transition-[background-color,box-shadow] placeholder:text-[var(--g-placeholder)] hover:bg-[var(--g-tonal-hover)] focus:bg-card focus:outline-none focus:shadow-[0_0_0_1px_var(--g-ink),0_0_0_4px_rgba(20,20,20,0.08)]"
         />
         <button
           type="button"
           onClick={addTag}
           disabled={!draft.trim()}
           aria-label="Add tag"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-input bg-card text-muted-foreground transition-colors hover:border-primary hover:text-primary disabled:opacity-40 disabled:hover:border-input disabled:hover:text-muted-foreground"
+          className="btn-gl btn-icon shrink-0 !p-0 text-muted-foreground disabled:opacity-40"
         >
           <Plus className="h-4 w-4" />
         </button>
@@ -72,7 +72,7 @@ const TagInput = ({
       {value.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {value.map((tag) => (
-            <span key={tag} className="ap-chip ap-chip-primary">
+            <span key={tag} className="tag">
               {tag}
               <button
                 type="button"
@@ -87,7 +87,7 @@ const TagInput = ({
         </div>
       )}
 
-      <p className="text-label-sm text-muted-foreground">
+      <p className="field-hint !mt-0">
         {value.length}/{MAX_TAGS} tags used
       </p>
     </div>

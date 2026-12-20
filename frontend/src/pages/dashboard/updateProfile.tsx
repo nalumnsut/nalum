@@ -89,32 +89,38 @@ const YEARS = Array.from(
 );
 
 // Shared control styling — every input on this page reads from the same tokens.
-const inputClass =
-  "bg-background border-input text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring";
-const lockedClass =
-  "bg-muted border-input text-muted-foreground disabled:opacity-100 disabled:cursor-not-allowed";
+const inputClass = "";
+const lockedClass = "text-muted-foreground disabled:opacity-100 disabled:cursor-not-allowed";
 const selectItemClass =
   "cursor-pointer text-popover-foreground focus:bg-accent focus:text-accent-foreground";
 
 const FormCard = ({
+  id,
+  order,
+  first = false,
   title,
   description,
   action,
   children,
 }: {
+  id?: string;
+  order: number;
+  first?: boolean;
   title: string;
   description?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
 }) => (
-  <section className="rounded-card border border-border bg-card shadow-card p-6 overflow-visible">
-    <div className="flex items-start justify-between gap-4 pb-4 mb-5 border-b border-border">
+  <section
+    id={id}
+    style={{ order }}
+    className={`scroll-mt-6 overflow-visible ${first ? "" : "border-t border-[var(--g-hair)] pt-6"}`}
+  >
+    <div className="mb-4 flex items-start justify-between gap-4">
       <div className="min-w-0">
-        <h3 className="text-headline-md text-foreground">{title}</h3>
+        <h3 className="dash-h2">{title}</h3>
         {description && (
-          <p className="text-body-sm text-muted-foreground mt-1">
-            {description}
-          </p>
+          <p className="mt-0.5 text-[13px] text-muted-foreground">{description}</p>
         )}
       </div>
       {action}
@@ -660,8 +666,8 @@ const UpdateProfile = () => {
     return (
       <div className="flex-1 flex items-center justify-center py-24">
         <div className="text-center">
-          <Loader2 className="h-10 w-10 animate-spin text-primary mx-auto mb-4" />
-          <p className="text-body-md text-muted-foreground">
+          <Loader2 className="h-10 w-10 animate-spin text-muted-foreground mx-auto mb-4" />
+          <p className="text-[13.5px] text-muted-foreground">
             Loading your profile...
           </p>
         </div>
@@ -672,13 +678,13 @@ const UpdateProfile = () => {
   if (!profile) {
     return (
       <div className="flex-1 flex items-center justify-center py-24">
-        <div className="rounded-card border border-border bg-card shadow-card p-8 text-center max-w-md">
-          <p className="text-body-md text-muted-foreground mb-4">
+        <div className="dash-card p-6 text-center max-w-md">
+          <p className="text-[13.5px] text-muted-foreground mb-4">
             Profile not found
           </p>
           <Button
             onClick={() => navigate("/dashboard")}
-            className="bg-primary hover:bg-primary-hover text-primary-foreground"
+            className="btn-ink"
           >
             Go to Dashboard
           </Button>
@@ -687,66 +693,71 @@ const UpdateProfile = () => {
     );
   }
 
+  const sectionLinks = [
+    { id: "basics", label: "Photo & basics" },
+    { id: "about", label: "About" },
+    { id: "education", label: "Education" },
+    { id: "experience", label: "Experience" },
+    { id: "skills", label: "Skills" },
+    { id: "links", label: "Links" },
+  ];
+
   return (
-    <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 text-foreground pb-28 md:pb-8">
-      <div className="max-w-7xl mx-auto">
+    <div className="animate-in fade-in duration-300 text-foreground pb-28 md:pb-8">
+      <div>
         <Button
           type="button"
           variant="ghost"
           onClick={() => navigate("/dashboard/profile")}
-          className="h-8 -ml-3 mb-4 px-3 text-label-sm text-muted-foreground hover:text-primary hover:bg-primary/5"
+          className="h-8 -ml-3 mb-4 px-3 text-[13px] text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4 mr-1.5" />
           Back to Profile
         </Button>
 
         {/* Page Header */}
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
-          <div className="min-w-0">
-            <h1 className="text-headline-lg-mobile md:text-headline-xl text-primary">
-              Edit Profile
-            </h1>
-            <p className="text-body-md text-muted-foreground mt-1">
-              {isAlumni
-                ? "Update your professional information and how you appear in the directory."
-                : "Manage your academic and public identity on the alumni portal."}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleCancel}
-              className="border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              onClick={handleSubmit}
-              disabled={isSaving || !isDirty}
-              className="bg-primary hover:bg-primary-hover text-primary-foreground"
-            >
-              {isSaving ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                "Save Changes"
-              )}
-            </Button>
-          </div>
+        <div className="mb-5 min-w-0">
+          <h1 className="dash-h1">Edit profile</h1>
+          <p className="dash-sub">
+            {isAlumni
+              ? "Update your professional information and how you appear in the directory."
+              : "Manage your academic and public identity on the alumni portal."}
+          </p>
         </div>
 
+        <div className="grid grid-cols-1 gap-x-10 gap-y-5 lg:grid-cols-[200px_minmax(0,1fr)]">
+          {/* Section nav: chips on phone, sticky list on desktop */}
+          <nav aria-label="Profile sections" className="min-w-0">
+            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-hide lg:hidden">
+              {sectionLinks.map((l) => (
+                <a key={l.id} href={`#${l.id}`} className="chip">
+                  {l.label}
+                </a>
+              ))}
+            </div>
+            <ul className="sticky top-6 hidden space-y-0.5 lg:block">
+              {sectionLinks.map((l) => (
+                <li key={l.id}>
+                  <a
+                    href={`#${l.id}`}
+                    className="block rounded-xl px-3 py-2 text-[13.5px] font-semibold text-muted-foreground transition-colors hover:bg-[var(--g-tonal)] hover:text-foreground"
+                  >
+                    {l.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="min-w-0 max-w-3xl">
         <form
           onSubmit={handleSubmit}
-          className="grid grid-cols-1 md:grid-cols-12 gap-6"
+          className="flex flex-col gap-6"
         >
           {/* ---------- Left rail: identity, bio, skills ---------- */}
-          <div className="md:col-span-4 space-y-6 min-w-0">
-            <FormCard
-              title="Profile Identity"
+          <div className="contents">
+            <FormCard id="basics" order={1} first
+              title="Photo & basics"
               description="A square headshot works best — at least 400×400px."
             >
               <ProfilePictureUpload
@@ -764,9 +775,9 @@ const UpdateProfile = () => {
               />
             </FormCard>
 
-            <FormCard title="Biography">
-              <div className="space-y-2">
-                <Label htmlFor="bio" className="text-foreground">
+            <FormCard id="about" order={4} title="Biography">
+              <div>
+                <Label htmlFor="bio" className="field-label">
                   About Me
                 </Label>
                 <Textarea
@@ -778,16 +789,16 @@ const UpdateProfile = () => {
                   placeholder="Share a brief overview of your work, academic interests and what you're open to talking about..."
                   className={`${inputClass} resize-none`}
                 />
-                <p className="text-label-sm text-muted-foreground text-right">
+                <p className="field-hint text-right">
                   {formData.bio.length} / {BIO_MAX}
                 </p>
               </div>
             </FormCard>
 
-            <FormCard title="Skills">
+            <FormCard id="skills" order={7} title="Skills">
               <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="skill" className="text-foreground">
+                <div>
+                  <Label htmlFor="skill" className="field-label">
                     Add a skill
                   </Label>
                   <div className="flex gap-2">
@@ -813,8 +824,7 @@ const UpdateProfile = () => {
                     <Button
                       type="button"
                       onClick={() => handleAddSkill()}
-                      size="icon"
-                      className="shrink-0 bg-primary hover:bg-primary-hover text-primary-foreground"
+                      className="btn-ink btn-icon shrink-0"
                     >
                       <Plus className="h-4 w-4" />
                     </Button>
@@ -833,14 +843,14 @@ const UpdateProfile = () => {
                     {formData.skills.map((skill) => (
                       <span
                         key={skill}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/[0.07] pl-3 pr-1.5 py-1 text-label-md text-primary"
+                        className="tag inline-flex items-center gap-1.5 pr-1.5"
                       >
                         {skill}
                         <button
                           type="button"
                           onClick={() => handleRemoveSkill(skill)}
                           aria-label={`Remove ${skill}`}
-                          className="rounded-full p-0.5 text-primary/60 hover:bg-primary/10 hover:text-primary transition-colors"
+                          className="rounded-full p-0.5 text-muted-foreground hover:text-foreground transition-colors"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
@@ -848,7 +858,7 @@ const UpdateProfile = () => {
                     ))}
                   </div>
                 ) : (
-                  <p className="text-body-sm text-muted-foreground">
+                  <p className="text-[12.5px] text-muted-foreground">
                     No skills added yet.
                   </p>
                 )}
@@ -857,9 +867,9 @@ const UpdateProfile = () => {
           </div>
 
           {/* ---------- Right column: the record ---------- */}
-          <div className="md:col-span-8 space-y-6 min-w-0">
-            <FormCard
-              title="Academic Information"
+          <div className="contents">
+            <FormCard id="education" order={5}
+              title="Education"
               description={
                 <span className="inline-flex items-center gap-1.5">
                   <Lock className="h-3.5 w-3.5" />
@@ -870,9 +880,9 @@ const UpdateProfile = () => {
               <div className="space-y-4">
                 {isFaculty ? (
                   <>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="name" className="text-foreground">
+                    <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2">
+                      <div>
+                        <Label htmlFor="name" className="field-label">
                           Full Name
                         </Label>
                         <Input
@@ -883,8 +893,8 @@ const UpdateProfile = () => {
                           className={lockedClass}
                         />
                       </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="department" className="text-foreground">
+                      <div>
+                        <Label htmlFor="department" className="field-label">
                           Department
                         </Label>
                         <Select
@@ -911,8 +921,8 @@ const UpdateProfile = () => {
                         </Select>
                       </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="campus" className="text-foreground">
+                    <div>
+                      <Label htmlFor="campus" className="field-label">
                         Campus
                       </Label>
                       <Select
@@ -941,9 +951,9 @@ const UpdateProfile = () => {
                   </>
                 ) : (
                   <>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="name" className="text-foreground">
+                    <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2">
+                      <div>
+                        <Label htmlFor="name" className="field-label">
                           Full Name
                         </Label>
                         <Input
@@ -954,8 +964,8 @@ const UpdateProfile = () => {
                           className={lockedClass}
                         />
                       </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="batch" className="text-foreground">
+                      <div>
+                        <Label htmlFor="batch" className="field-label">
                           {isAlumni ? "Class Year" : "Expected Graduation"}
                         </Label>
                         <Input
@@ -972,9 +982,9 @@ const UpdateProfile = () => {
                         />
                       </div>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="branch" className="text-foreground">
+                    <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2">
+                      <div>
+                        <Label htmlFor="branch" className="field-label">
                           Branch
                         </Label>
                         <Select
@@ -1000,8 +1010,8 @@ const UpdateProfile = () => {
                           </SelectContent>
                         </Select>
                       </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="campus" className="text-foreground">
+                      <div>
+                        <Label htmlFor="campus" className="field-label">
                           Campus
                         </Label>
                         <Select
@@ -1035,13 +1045,13 @@ const UpdateProfile = () => {
 
             {/* Current Position - Only visible for Alumni */}
             {isAlumni && (
-              <FormCard
+              <FormCard order={2}
                 title="Current Position"
                 description="Shown as the headline on your profile and directory card."
               >
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="current_role" className="text-foreground">
+                <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2">
+                  <div>
+                    <Label htmlFor="current_role" className="field-label">
                       Role
                     </Label>
                     <Input
@@ -1070,10 +1080,10 @@ const UpdateProfile = () => {
                       />
                     )}
                   </div>
-                  <div className="space-y-2">
+                  <div>
                     <Label
                       htmlFor="current_company"
-                      className="text-foreground"
+                      className="field-label"
                     >
                       Company
                     </Label>
@@ -1110,7 +1120,7 @@ const UpdateProfile = () => {
 
             {/* Location */}
             {isAlumni && (
-              <FormCard
+              <FormCard order={3}
                 title="Location"
                 description="Places you on the Alumni Network Map."
               >
@@ -1134,15 +1144,15 @@ const UpdateProfile = () => {
             )}
 
             {/* Social Media */}
-            <FormCard
+            <FormCard id="links" order={8}
               title="Links"
               description="These appear in the Contact Information card on your profile."
             >
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
+              <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2">
+                <div>
                   <Label
                     htmlFor="linkedin"
-                    className="text-foreground inline-flex items-center gap-1.5"
+                    className="field-label inline-flex items-center gap-1.5"
                   >
                     <Linkedin className="h-3.5 w-3.5" />
                     LinkedIn
@@ -1157,10 +1167,10 @@ const UpdateProfile = () => {
                     className={inputClass}
                   />
                 </div>
-                <div className="space-y-2">
+                <div>
                   <Label
                     htmlFor="github"
-                    className="text-foreground inline-flex items-center gap-1.5"
+                    className="field-label inline-flex items-center gap-1.5"
                   >
                     <Github className="h-3.5 w-3.5" />
                     GitHub
@@ -1177,10 +1187,10 @@ const UpdateProfile = () => {
                 </div>
                 {/* Still persisted as `social_media.twitter` — renaming the
                     key would need a data migration. */}
-                <div className="space-y-2">
+                <div>
                   <Label
                     htmlFor="twitter"
-                    className="text-foreground inline-flex items-center gap-1.5"
+                    className="field-label inline-flex items-center gap-1.5"
                   >
                     <XIcon className="h-3.5 w-3.5" />X
                   </Label>
@@ -1194,10 +1204,10 @@ const UpdateProfile = () => {
                     className={inputClass}
                   />
                 </div>
-                <div className="space-y-2">
+                <div>
                   <Label
                     htmlFor="website"
-                    className="text-foreground inline-flex items-center gap-1.5"
+                    className="field-label inline-flex items-center gap-1.5"
                   >
                     <Globe className="h-3.5 w-3.5" />
                     Personal Website
@@ -1219,26 +1229,24 @@ const UpdateProfile = () => {
             </FormCard>
 
             {/* Experience */}
-            <FormCard
+            <FormCard id="experience" order={6}
               title="Experience"
               description="Listed most recent first on your profile."
               action={
                 <Button
                   type="button"
                   onClick={handleAddExperience}
-                  size="sm"
-                  variant="outline"
-                  className="shrink-0 border-primary/30 bg-card text-primary hover:bg-primary/10 hover:text-primary"
+                  className="shrink-0 btn-gl"
                 >
-                  <Plus className="h-4 w-4 mr-1" />
-                  Add
+                  <Plus className="h-4 w-4" />
+                  Add experience
                 </Button>
               }
             >
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {formData.experience.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-border py-8 text-center">
-                    <p className="text-body-sm text-muted-foreground">
+                  <div className="rounded-[18px] bg-[var(--g-soft)] py-8 text-center">
+                    <p className="text-[12.5px] text-muted-foreground">
                       No experience added yet. Use “Add” to list a role or
                       internship.
                     </p>
@@ -1251,27 +1259,25 @@ const UpdateProfile = () => {
                     return (
                       <div
                         key={index}
-                        className="rounded-lg border border-border bg-surface-low p-4 md:p-5 space-y-4"
+                        className="space-y-5 rounded-[18px] bg-[var(--g-soft)] p-4"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="ap-overline">
+                          <span className="dash-label">
                             Experience {index + 1}
                           </span>
                           <Button
                             type="button"
-                            variant="ghost"
-                            size="sm"
                             onClick={() => handleRemoveExperience(index)}
                             aria-label={`Remove experience ${index + 1}`}
-                            className="h-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            className="btn-gl btn-icon h-9 w-9 text-destructive"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                          <div className="space-y-2">
-                            <Label className="text-foreground">Company</Label>
+                        <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2">
+                          <div>
+                            <Label className="field-label">Company</Label>
                             <Input
                               ref={(el) => (expCompanyRefs.current[index] = el)}
                               value={exp.company}
@@ -1320,8 +1326,8 @@ const UpdateProfile = () => {
                               )}
                           </div>
 
-                          <div className="space-y-2">
-                            <Label className="text-foreground">Role</Label>
+                          <div>
+                            <Label className="field-label">Role</Label>
                             <Input
                               ref={(el) => (expRoleRefs.current[index] = el)}
                               value={exp.role}
@@ -1370,10 +1376,10 @@ const UpdateProfile = () => {
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2">
                           {/* Start date */}
-                          <div className="space-y-2">
-                            <Label className="text-foreground">
+                          <div>
+                            <Label className="field-label">
                               Start Date
                             </Label>
                             <div className="grid grid-cols-2 gap-2">
@@ -1445,8 +1451,8 @@ const UpdateProfile = () => {
                           </div>
 
                           {/* End date */}
-                          <div className="space-y-2">
-                            <Label className="text-foreground">End Date</Label>
+                          <div>
+                            <Label className="field-label">End Date</Label>
                             <div className="grid grid-cols-2 gap-2">
                               <Select
                                 value={endPart?.split(" ")[0] || ""}
@@ -1544,17 +1550,14 @@ const UpdateProfile = () => {
 
         {/* Deliberately outside the form: this is an account action, not a
             profile edit, and it must not be reachable by submitting. */}
-        <section className="mt-6 rounded-card border border-border bg-card shadow-card p-6">
-          <div className="flex items-center gap-2 pb-4 mb-5 border-b border-border">
-            <KeyRound className="h-5 w-5 text-primary" />
-            <h3 className="text-headline-md text-foreground">Password & Security</h3>
-          </div>
+        <section className="mt-6 border-t border-[var(--g-hair)] pt-6">
+          <h3 className="dash-h2 mb-4">Password & Security</h3>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h4 className="text-body-md font-medium text-foreground">
+              <h4 className="text-[14px] font-bold text-foreground">
                 Reset Password
               </h4>
-              <p className="text-body-sm text-muted-foreground mt-1 max-w-2xl">
+              <p className="text-[12.5px] text-muted-foreground mt-1 max-w-2xl">
                 Update your account password to keep your alumni portal access secure.
               </p>
             </div>
@@ -1562,21 +1565,21 @@ const UpdateProfile = () => {
               type="button"
               variant="outline"
               onClick={() => navigate("/dashboard/change-password")}
-              className="border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground shrink-0"
+              className="btn-gl shrink-0"
             >
-              <KeyRound className="h-4 w-4 mr-2 text-primary" />
+              <KeyRound className="h-4 w-4 mr-2" />
               Reset Password
             </Button>
           </div>
         </section>
 
-        <section className="mt-6 rounded-card border border-destructive/30 bg-destructive/5 p-6">
-          <div className="flex items-center gap-2 pb-4 mb-5 border-b border-destructive/20">
-            <AlertTriangle className="h-5 w-5 text-destructive" />
-            <h3 className="text-headline-md text-destructive">Danger Zone</h3>
-          </div>
+        <section className="mt-6 rounded-[18px] bg-destructive/5 p-5">
+          <h3 className="dash-h2 mb-3 flex items-center gap-2 text-destructive">
+            <AlertTriangle className="h-4 w-4" />
+            Danger zone
+          </h3>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-body-sm text-muted-foreground max-w-2xl">
+            <p className="text-[12.5px] text-muted-foreground max-w-2xl">
               Deactivating your account removes your posts, comments, events,
               contributions and queries from the network. This cannot be easily undone.
             </p>
@@ -1593,7 +1596,35 @@ const UpdateProfile = () => {
             </Button>
           </div>
         </section>
+          </div>
+        </div>
       </div>
+
+      {isDirty && (
+        <div className="sticky bottom-[92px] z-30 mt-6 flex justify-center md:bottom-4">
+          <div className="flex items-center gap-3 rounded-full bg-card px-4 py-2 shadow-[0_8px_24px_rgba(20,20,20,0.12)] ring-1 ring-[var(--g-hair)]">
+            <span className="text-[13px] font-semibold">Unsaved changes</span>
+            <Button type="button" onClick={handleCancel} className="btn-gl">
+              Discard
+            </Button>
+            <Button
+              type="button"
+              onClick={handleSubmit}
+              disabled={isSaving}
+              className="btn-ink"
+            >
+              {isSaving ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                "Save"
+              )}
+            </Button>
+          </div>
+        </div>
+      )}
 
       <AlertDialog
         open={deactivateOpen}

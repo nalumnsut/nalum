@@ -92,7 +92,7 @@ function CommentComposer({
         onChange={onChange}
         onResolverReady={onResolverReady}
         placeholder={placeholder}
-        className="min-h-[96px] rounded-lg border-input bg-card px-4 py-3 text-body-md"
+        className="min-h-[80px] rounded-[18px] border-0 bg-secondary px-4 py-3 text-[14px]"
       />
       <div className="flex justify-end gap-2">
         {onCancel && (
@@ -100,7 +100,7 @@ function CommentComposer({
             variant="ghost"
             onClick={onCancel}
             disabled={isSubmitting}
-            className="rounded-full px-4 text-label-md text-muted-foreground hover:text-foreground"
+            className="rounded-full px-4 text-[13px] text-muted-foreground hover:text-foreground"
           >
             Cancel
           </Button>
@@ -108,7 +108,7 @@ function CommentComposer({
         <Button
           onClick={onSubmit}
           disabled={isSubmitting || !value.trim()}
-          className="gap-2 rounded-full bg-primary px-5 text-label-md text-primary-foreground hover:bg-primary-hover"
+          className="btn-ink gap-2"
         >
           {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
           {submitLabel}
@@ -224,11 +224,11 @@ function CommentCard({
         )}
 
         <div className="min-w-0 flex-1">
-          <div className="rounded-card border border-border bg-card p-4 shadow-card">
+          <div className="py-1">
             <div className="mb-1 flex items-center justify-between gap-3">
               {isAuthorAdmin ? (
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="min-w-0 truncate text-label-md font-semibold text-foreground">
+                  <span className="min-w-0 truncate text-[14px] font-bold text-foreground">
                     {comment.author?.name || "Administrator"}
                   </span>
                   <span className="rounded bg-primary-subtle px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
@@ -238,14 +238,14 @@ function CommentCard({
               ) : (
                 <Link
                   to={`/dashboard/alumni/${authorId}`}
-                  className="min-w-0 truncate text-label-md text-foreground hover:text-primary"
+                  className="min-w-0 truncate text-[14px] font-bold text-foreground hover:underline"
                 >
                   {comment.author?.name || "Unknown user"}
                 </Link>
               )}
 
               <div className="flex shrink-0 items-center gap-1">
-                <span className="text-body-sm text-muted-foreground">
+                <span className="text-[12.5px] text-muted-foreground">
                   {formatDistanceToNow(new Date(comment.createdAt), {
                     addSuffix: true,
                   })}
@@ -302,7 +302,7 @@ function CommentCard({
                 />
               </div>
             ) : comment.isDeleted ? (
-              <p className="text-body-sm italic text-muted-foreground">
+              <p className="text-[13px] italic text-muted-foreground">
                 {displayContent}
               </p>
             ) : (
@@ -317,11 +317,11 @@ function CommentCard({
           </div>
 
           {!comment.isDeleted && depth === 0 && (
-            <div className="ml-2 mt-2 flex flex-wrap items-center gap-4 text-label-md text-muted-foreground">
+            <div className="mt-1 flex flex-wrap items-center gap-4 text-[13px] font-semibold text-muted-foreground">
               <button
                 type="button"
                 onClick={handleOpenReply}
-                className="transition-colors hover:text-primary"
+                className="transition-colors hover:text-foreground"
               >
                 Reply
               </button>
@@ -329,7 +329,7 @@ function CommentCard({
                 <button
                   type="button"
                   onClick={() => setShowReplies((value) => !value)}
-                  className="flex items-center gap-1 transition-colors hover:text-primary"
+                  className="flex items-center gap-1 transition-colors hover:text-foreground"
                 >
                   {showReplies
                     ? `Hide replies (${comment.replies.length})`
@@ -375,7 +375,7 @@ function CommentCard({
       )}
 
       {depth === 0 && showReplies && comment.replies.length > 0 && (
-        <div className="ml-5 mt-2 space-y-4 border-l-2 border-border pl-5 sm:ml-6 sm:pl-6">
+        <div className="ml-5 mt-2 space-y-4 border-l border-border pl-5 sm:ml-6 sm:pl-6">
           {comment.replies.map((reply) => (
             <CommentCard
               key={reply._id}
@@ -466,8 +466,8 @@ export default function CommentSection({ postId }: CommentSectionProps) {
   );
 
   return (
-    <section className="space-y-6">
-      <h2 className="text-headline-md text-foreground">Comments ({total})</h2>
+    <section className="space-y-5">
+      <h2 className="dash-h2">Comments ({total})</h2>
 
       <CommentComposer
         value={commentValue}
@@ -486,8 +486,8 @@ export default function CommentSection({ postId }: CommentSectionProps) {
         </div>
       ) : comments.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-12 text-center">
-          <span className="rounded-full bg-muted p-4">
-            <MessageSquare className="h-7 w-7 text-muted-foreground" />
+          <span className="text-muted-foreground">
+            <MessageSquare className="h-6 w-6" />
           </span>
           <p className="text-label-md text-foreground">No comments yet</p>
           <p className="text-body-sm text-muted-foreground">
@@ -495,7 +495,7 @@ export default function CommentSection({ postId }: CommentSectionProps) {
           </p>
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {comments.map((comment) => (
             <CommentCard
               key={comment._id}
@@ -511,7 +511,7 @@ export default function CommentSection({ postId }: CommentSectionProps) {
                 variant="outline"
                 onClick={loadMoreComments}
                 disabled={isLoadingMore}
-                className="gap-2 rounded-full border-border px-5 text-label-md text-muted-foreground hover:border-primary hover:text-primary"
+                className="btn-gl gap-2"
               >
                 {isLoadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
                 Load more comments

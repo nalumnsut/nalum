@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { X, Pencil } from 'lucide-react';
 
 interface Education {
@@ -47,62 +46,43 @@ const EducationForm: React.FC<EducationFormProps> = ({ education, setEducation }
   };
 
   return (
-    <div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4 p-4 border rounded-lg">
+    <div className="space-y-4">
+      <ul className="divide-y divide-[var(--g-hair)]">
+        {education.map((edu, index) => (
+          <li key={index} className="flex items-start gap-3 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] font-extrabold [overflow-wrap:anywhere]">{edu.institution}</p>
+              <p className="text-[13.5px]">{edu.degree}</p>
+              <p className="text-[12.5px] text-muted-foreground">{edu.duration}</p>
+            </div>
+            <Button type="button" onClick={() => handleEdit(index)} className="btn-gl btn-icon h-9 w-9" aria-label="Edit">
+              <Pencil className="h-4 w-4" />
+            </Button>
+            <Button type="button" onClick={() => handleRemove(index)} className="btn-gl btn-icon h-9 w-9" aria-label="Remove">
+              <X className="h-4 w-4" />
+            </Button>
+          </li>
+        ))}
+      </ul>
+
+      <div className="grid grid-cols-1 gap-x-4 gap-y-5 rounded-[18px] bg-[var(--g-soft)] p-4 md:grid-cols-2">
         <div>
-          <Label htmlFor="institution">Institution</Label>
-          <Input
-            id="institution"
-            value={currentEducation.institution}
-            onChange={(e) => handleInputChange('institution', e.target.value)}
-            className="bg-white/80 border-gray-300 text-black"
-          />
+          <Label htmlFor="institution" className="field-label">Institution</Label>
+          <Input id="institution" value={currentEducation.institution} onChange={(e) => handleInputChange('institution', e.target.value)} />
         </div>
         <div>
-          <Label htmlFor="degree">Degree</Label>
-          <Input
-            id="degree"
-            value={currentEducation.degree}
-            onChange={(e) => handleInputChange('degree', e.target.value)}
-            className="bg-white/80 border-gray-300 text-black"
-          />
+          <Label htmlFor="degree" className="field-label">Degree</Label>
+          <Input id="degree" value={currentEducation.degree} onChange={(e) => handleInputChange('degree', e.target.value)} />
         </div>
         <div>
-          <Label htmlFor="duration">Duration</Label>
-          <Input
-            id="duration"
-            value={currentEducation.duration}
-            onChange={(e) => handleInputChange('duration', e.target.value)}
-            className="bg-white/80 border-gray-300 text-black"
-          />
+          <Label htmlFor="duration" className="field-label">Duration</Label>
+          <Input id="duration" value={currentEducation.duration} onChange={(e) => handleInputChange('duration', e.target.value)} />
         </div>
-        <div className="md:col-span-3 text-right">
-          <Button onClick={handleAddOrUpdate}>
-            {editingIndex !== null ? 'Update Education' : 'Add Education'}
+        <div className="flex justify-end gap-2 md:col-span-2">
+          <Button type="button" onClick={handleAddOrUpdate} className="btn-ink">
+            {editingIndex !== null ? 'Save' : 'Add education'}
           </Button>
         </div>
-      </div>
-
-      <div className="space-y-4">
-        {education.map((edu, index) => (
-          <Card key={index} className="bg-white/10 text-white">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle className="text-lg">{edu.institution}</CardTitle>
-              <div>
-                <Button variant="ghost" size="icon" onClick={() => handleEdit(index)}>
-                  <Pencil className="h-4 w-4" />
-                </Button>
-                <Button variant="ghost" size="icon" onClick={() => handleRemove(index)}>
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <p>{edu.degree}</p>
-              <p className="text-sm text-gray-400">{edu.duration}</p>
-            </CardContent>
-          </Card>
-        ))}
       </div>
     </div>
   );

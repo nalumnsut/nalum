@@ -41,12 +41,12 @@ export const ConnectionMessageDialog = ({
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-            <DialogContent className="bg-card border-border text-foreground sm:max-w-md rounded-card">
+            <DialogContent className="bg-card border-border text-foreground sm:max-w-md rounded-[24px] p-6">
                 <DialogHeader>
-                    <DialogTitle className="text-headline-md text-foreground">
+                    <DialogTitle className="text-[17px] font-extrabold text-foreground">
                         Connect with {recipientName}
                     </DialogTitle>
-                    <DialogDescription className="text-muted-foreground">
+                    <DialogDescription className="text-[13.5px] text-muted-foreground">
                         Send a message to introduce yourself.
                     </DialogDescription>
                 </DialogHeader>
@@ -55,21 +55,21 @@ export const ConnectionMessageDialog = ({
                         value={message}
                         onChange={(e) => setMessage(e.target.value)}
                         placeholder="Hi, I'd like to connect with you!"
-                        className="min-h-[100px] bg-background border-input text-foreground placeholder:text-muted-foreground focus-visible:ring-ring"
+                        className="min-h-[100px]"
                     />
                 </div>
                 <DialogFooter className="flex gap-2 justify-end">
                     <Button
                         variant="ghost"
                         onClick={onClose}
-                        className="text-muted-foreground hover:text-foreground hover:bg-accent"
+                        className="btn-gl"
                     >
                         Cancel
                     </Button>
                     <Button
                         onClick={handleConfirm}
                         disabled={!message.trim()}
-                        className="bg-primary hover:bg-primary-hover text-primary-foreground disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="btn-ink disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         Send Request
                     </Button>

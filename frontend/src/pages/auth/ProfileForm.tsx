@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import api from "@/lib/api";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -29,7 +29,6 @@ import {
   ChevronRight,
   User,
 } from "lucide-react";
-import nsutLogo from "@/assets/nsut-logo.svg";
 import nsutCampusHero from "@/assets/hero.webp";
 import { useAuth } from "../../context/AuthContext";
 import { validateTextInput } from "@/lib/validation";
@@ -751,37 +750,14 @@ const ProfileForm = () => {
   };
 
   return (
-    <div className="min-h-screen w-full lg:grid lg:grid-cols-2 pt-16 lg:pt-0">
-      <div className="relative hidden lg:flex flex-col items-start justify-between p-10">
+    <div className="min-h-[calc(100dvh-var(--header-h,0px))] w-full lg:grid lg:grid-cols-2">
+      <div className="relative hidden lg:flex flex-col items-start justify-end p-10">
         <img
           src={nsutCampusHero}
           alt="NSUT Campus"
           className="absolute inset-0 h-full w-full object-cover"
         />
         <div className="absolute inset-0 bg-black/50" />
-        <Link
-          to="/"
-          className="relative z-10 flex items-center gap-3 text-white"
-        >
-          <img
-            src={nsutLogo}
-            alt="NSUT Logo"
-            width="40"
-            height="40"
-            className="h-10 w-10"
-          />
-          <div className="flex flex-col items-start">
-            <h1 className="text-xl md:text-2xl font-bold leading-none tracking-wide whitespace-nowrap">
-              <span className="text-red-600">N</span>
-              <span className="text-white">SUT</span>
-              <span className="text-red-600"> ALUM</span>
-              <span className="text-white">NI</span>
-            </h1>
-            <span className="block text-[8px] md:text-xs font-bold tracking-widest text-white">
-              ASSOCIATION
-            </span>
-          </div>
-        </Link>
         <div className="relative z-10 text-white">
           <h1 className="text-4xl font-serif font-bold">
             Complete Your Profile
@@ -799,7 +775,7 @@ const ProfileForm = () => {
         </div>
       </div>
 
-      <div className="relative flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-gray-50 min-h-screen lg:min-h-full">
+      <div className="relative flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-gray-50 min-h-[calc(100dvh-var(--header-h,0px))] lg:min-h-full">
         <div className="absolute inset-0 opacity-5">
           <div
             className="absolute inset-0"
@@ -811,21 +787,6 @@ const ProfileForm = () => {
 
         <div className="relative z-10 w-full max-w-md space-y-8">
           <div>
-            <Link
-              to="/"
-              className="lg:hidden flex items-center gap-3 text-nsut-maroon mb-6 justify-center"
-            >
-              <img src={nsutLogo} alt="NSUT Logo" className="h-8 w-8" />
-              <div className="flex flex-col items-start">
-                <h1 className="text-xl font-bold leading-none tracking-wide text-gray-800 whitespace-nowrap">
-                  <span className="text-red-600">N</span>SUT
-                  <span className="text-red-600"> ALUM</span>NI
-                </h1>
-                <span className="block text-[8px] font-bold tracking-widest text-gray-700">
-                  ASSOCIATION
-                </span>
-              </div>
-            </Link>
             <div className="mb-6">
               <div className="flex justify-between mb-2 text-xs text-gray-600">
                 <span>Step {currentStep}</span>

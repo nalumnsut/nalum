@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 // Mirrors AlumniCard's layout so the results grid holds its size while a
 // search is in flight instead of collapsing to a small "Searching..." panel.
 export const AlumniCardSkeleton = () => (
-  <div className="rounded-card border border-border bg-card p-6 flex flex-col h-full">
+  <div className="rounded-2xl border border-border bg-card p-5 flex flex-col h-full">
     <div className="flex items-center gap-4 mb-4">
       <Skeleton className="h-16 w-16 rounded-full shrink-0" />
       <div className="flex-1 space-y-2">
@@ -30,8 +30,8 @@ export const AlumniCardSkeleton = () => (
       </div>
     </div>
 
-    <div className="pt-4 border-t border-border/50">
-      <Skeleton className="h-10 w-full rounded-md" />
+    <div className="pt-4 border-t border-border">
+      <Skeleton className="h-11 w-full rounded-full" />
     </div>
   </div>
 );

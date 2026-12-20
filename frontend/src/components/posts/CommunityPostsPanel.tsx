@@ -8,12 +8,12 @@ import PostCard from "@/components/posts/PostCard";
 import api from "@/lib/api";
 import { SPRING, chipEntrance, popVariants, switchVariants } from "@/lib/motion";
 import { PostRecord } from "@/lib/posts";
-import { apiErrorMessage, cn } from "@/lib/utils";
+import { apiErrorMessage } from "@/lib/utils";
 
 const PAGE_SIZE = 10;
 
 const RowSkeleton = () => (
-  <div className="space-y-4 rounded-card border border-border bg-card p-6 shadow-card">
+  <div className="space-y-3 border-b border-border py-5">
     <div className="flex items-center gap-3">
       <Skeleton className="h-10 w-10 rounded-full" />
       <div className="space-y-1.5">
@@ -131,44 +131,32 @@ export const CommunityPostsPanel = ({
       : tags;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {!minimal && (
         <>
           {/* Search — the page CTA rides along so it never sits on a row of
               its own before the network has started tagging posts. */}
           <div className="flex items-center gap-3">
-            <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+            <label className="field-soft min-w-0 flex-1">
+              <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
               <input
                 type="text"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search posts, topics, or alumni…"
-                className="h-12 w-full rounded-full border border-border bg-card pl-12 pr-12 text-body-md text-foreground shadow-card placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring"
+                className="min-w-0 flex-1 bg-transparent text-[14px] text-foreground outline-none placeholder:text-muted-foreground"
               />
-              <AnimatePresence>
-                {search && (
-                  // `y: "-50%"` rather than Tailwind's `-translate-y-1/2`:
-                  // framer writes the whole `transform`, so a class-based
-                  // translate would be dropped the moment scale animates.
-                  <motion.button
-                    type="button"
-                    style={{ y: "-50%" }}
-                    variants={popVariants}
-                    initial="hidden"
-                    animate="visible"
-                    exit="exit"
-                    whileTap={{ scale: 0.85 }}
-                    transition={SPRING}
-                    onClick={() => setSearch("")}
-                    aria-label="Clear search"
-                    className="absolute right-4 top-1/2 text-muted-foreground hover:text-foreground"
-                  >
-                    <X className="h-4 w-4" />
-                  </motion.button>
-                )}
-              </AnimatePresence>
-            </div>
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  aria-label="Clear search"
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </label>
 
             {action}
           </div>
@@ -181,19 +169,14 @@ export const CommunityPostsPanel = ({
               <motion.button
                 type="button"
                 {...chipEntrance(0)}
-                whileHover={{ y: -2 }}
                 whileTap={{ scale: 0.95 }}
                 transition={SPRING}
                 onClick={() => {
                   setActiveTag("");
                   setPage(1);
                 }}
-                className={cn(
-                  "rounded-full border px-4 py-2 text-label-md transition-colors",
-                  activeTag === ""
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-card text-muted-foreground hover:border-primary hover:text-primary"
-                )}
+                aria-pressed={activeTag === ""}
+                className="chip"
               >
                 All
               </motion.button>
@@ -202,16 +185,11 @@ export const CommunityPostsPanel = ({
                   key={tag}
                   type="button"
                   {...chipEntrance(index + 1)}
-                  whileHover={{ y: -2 }}
                   whileTap={{ scale: 0.95 }}
                   transition={SPRING}
                   onClick={() => selectTag(tag)}
-                  className={cn(
-                    "rounded-full border px-4 py-2 text-label-md transition-colors",
-                    activeTag.toLowerCase() === tag.toLowerCase()
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-card text-muted-foreground hover:border-primary hover:text-primary"
-                  )}
+                  aria-pressed={activeTag.toLowerCase() === tag.toLowerCase()}
+                  className="chip"
                 >
                   {tag}
                 </motion.button>
@@ -222,25 +200,25 @@ export const CommunityPostsPanel = ({
       )}
 
       {loading ? (
-        <div className="space-y-4">
+        <div>
           <RowSkeleton />
           <RowSkeleton />
           <RowSkeleton />
         </div>
       ) : error ? (
         <EmptyState
-          icon={<MessagesSquare className="mx-auto h-14 w-14 text-muted-foreground/50" />}
+          icon={<MessagesSquare className="mx-auto h-12 w-12 text-muted-foreground/50" />}
           title="Couldn't load posts"
           description={error}
         />
       ) : posts.length === 0 ? (
         <EmptyState
-          icon={<MessagesSquare className="mx-auto h-14 w-14 text-muted-foreground/50" />}
+          icon={<MessagesSquare className="mx-auto h-12 w-12 text-muted-foreground/50" />}
           title={query || activeTag ? "No matching posts" : "No posts yet"}
           description={
             query || activeTag
               ? "Try a different search term or clear the topic filter."
-              : "Be the first to share an update with the alumni network."
+              : "Updates from the alumni network will show up here."
           }
         />
       ) : (
@@ -248,7 +226,7 @@ export const CommunityPostsPanel = ({
           {/* Keyed on what produced the list, so changing page, tag or query
               remounts the rows and re-runs the cascade — otherwise they would
               swap silently and the filter would feel unresponsive. */}
-          <div key={`${page}-${activeTag}-${query}`} className="space-y-4">
+          <div key={`${page}-${activeTag}-${query}`}>
             {posts.map((post, index) => (
               <PostCard
                 key={post._id}

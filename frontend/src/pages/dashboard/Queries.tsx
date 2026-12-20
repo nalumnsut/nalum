@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import api from "@/lib/api";
 import QueryRow, { QueryRecord } from "@/components/queries/QueryRow";
-import { ImagePlus, Loader2, MessageSquare, Send, X } from "lucide-react";
+import { ImagePlus, Loader2, Send, X } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import MentionTextarea from "@/components/MentionTextarea";
+import Glyph from "@/components/dashboard/Glyph";
 import { toast } from "sonner";
 import { DeleteConfirmDialog } from "@/components/ui/DeleteConfirmDialog";
 import { useDelete } from "@/hooks/useDelete";
@@ -18,7 +19,7 @@ const CONTENT_LIMIT = 500;
 const MAX_IMAGES = 2;
 
 const QueryRowSkeleton = () => (
-  <div className="space-y-3 rounded-card border border-border bg-card p-6 shadow-card">
+  <div className="space-y-3 dash-card p-5">
     <Skeleton className="h-5 w-32 rounded-full" />
     <Skeleton className="h-6 w-2/3" />
     <Skeleton className="h-4 w-full" />
@@ -140,30 +141,29 @@ const Queries = () => {
 
   return (
     <div className="animate-in fade-in slide-in-from-bottom-4 text-foreground duration-500">
-      <div className="mx-auto max-w-7xl pb-12">
+      <div className="pb-10">
         {/* Header */}
-        <div className="mb-8 border-b border-border pb-6">
-          <h1 className="mb-2 text-headline-lg-mobile text-primary md:text-headline-xl">
-            Queries
+        <div className="mb-6">
+          <h1 className="dash-h1 mb-1.5">
+            Help desk
           </h1>
-          <p className="text-body-lg text-muted-foreground">
+          <p className="dash-sub">
             Ask the alumni office a question — track the response right here.
           </p>
         </div>
 
         {/* Submit Query Form */}
-        <section className="rounded-card border border-border bg-card p-6 shadow-card">
-          <h2 className="mb-5 border-b border-border pb-3 text-headline-md text-foreground">
-            Ask a Query
-          </h2>
+        <section className="max-w-[760px]">
+          <h2 className="dash-h2">Ask a Query</h2>
+          <p className="dash-sub mb-5">Your question goes to the alumni office.</p>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <div className="mb-2 flex items-center justify-between">
-                <Label htmlFor="query-title">
+              <div className="mb-1.5 flex items-center justify-between">
+                <Label htmlFor="query-title" className="!mb-0 field-label">
                   Title <span className="text-primary">*</span>
                 </Label>
-                <span className="text-label-sm text-muted-foreground">
+                <span className="field-hint !mt-0">
                   {title.length}/{TITLE_LIMIT}
                 </span>
               </div>
@@ -178,11 +178,11 @@ const Queries = () => {
             </div>
 
             <div>
-              <div className="mb-2 flex items-center justify-between">
-                <Label htmlFor="query-content">
+              <div className="mb-1.5 flex items-center justify-between">
+                <Label htmlFor="query-content" className="!mb-0 field-label">
                   Details <span className="text-primary">*</span>
                 </Label>
-                <span className="text-label-sm text-muted-foreground">
+                <span className="field-hint !mt-0">
                   {content.length}/{CONTENT_LIMIT}
                 </span>
               </div>
@@ -201,17 +201,17 @@ const Queries = () => {
             </div>
 
             <div>
-              <Label>
+              <Label className="field-label">
                 Attach Photos{" "}
                 <span className="font-normal text-muted-foreground">
                   (optional, up to {MAX_IMAGES})
                 </span>
               </Label>
-              <div className="mt-2 flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-3">
                 {imagePreviews.map((preview, index) => (
                   <div
                     key={index}
-                    className="group relative h-24 w-24 overflow-hidden rounded-lg border border-border"
+                    className="group relative h-24 w-24 overflow-hidden rounded-xl border border-border"
                   >
                     <img
                       src={preview}
@@ -232,10 +232,10 @@ const Queries = () => {
                 {selectedImages.length < MAX_IMAGES && (
                   <label
                     htmlFor="query-images"
-                    className="flex h-24 w-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-primary/30 bg-muted text-center transition-colors hover:border-primary/60 hover:bg-accent"
+                    className="flex h-24 w-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-[18px] border border-dashed border-[var(--g-line-strong)] bg-[var(--g-soft)] text-center transition-colors hover:border-[var(--g-line-strong)]"
                   >
-                    <ImagePlus className="h-5 w-5 text-primary" />
-                    <span className="text-label-sm text-muted-foreground">
+                    <ImagePlus className="h-[18px] w-[18px] text-muted-foreground" />
+                    <span className="text-[12px] text-muted-foreground">
                       Add photo
                     </span>
                   </label>
@@ -251,11 +251,11 @@ const Queries = () => {
               />
             </div>
 
-            <div className="flex justify-end">
+            <div className="flex border-t border-[var(--g-hair)] pt-6 md:justify-end">
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full gap-2 rounded-full bg-primary px-6 text-label-md text-primary-foreground hover:bg-primary-hover sm:w-auto"
+                className="btn-ink w-full gap-2 px-6 md:w-auto"
               >
                 {isSubmitting ? (
                   <>
@@ -274,8 +274,8 @@ const Queries = () => {
         </section>
 
         {/* User's Queries */}
-        <div className="mt-10">
-          <h2 className="mb-4 text-headline-md text-foreground">
+        <div className="mt-7">
+          <h2 className="mb-3 dash-h2">
             My Queries{" "}
             {queries.length > 0 && (
               <span className="text-muted-foreground">({queries.length})</span>
@@ -289,20 +289,20 @@ const Queries = () => {
           )}
 
           {isLoading ? (
-            <div className="space-y-4">
+            <div className="space-y-3">
               <QueryRowSkeleton />
               <QueryRowSkeleton />
             </div>
           ) : queries.length === 0 ? (
             <EmptyState
               icon={
-                <MessageSquare className="mx-auto h-14 w-14 text-muted-foreground/50" />
+                <Glyph name="ask" size={44} />
               }
               title="No queries yet"
               description="Submit your first query using the form above — we'll show the response here once it's ready."
             />
           ) : (
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-3">
               {queries.map((query, index) => (
                 <QueryRow
                   key={query._id}

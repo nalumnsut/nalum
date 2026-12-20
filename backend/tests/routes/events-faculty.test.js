@@ -134,3 +134,29 @@ describe("POST /api/events/create faculty gate (Phase 3A)", () => {
     });
   });
 });
+
+describe("PUT /api/events/update/:eventId review status", () => {
+  it.each(["rejected", "approved", "pending"])(
+    "puts a %s event in the review queue when its host edits it",
+    async (status) => {
+      Settings.findOne.mockResolvedValue(null);
+      const event = {
+        created_by: "alumni-1",
+        status,
+        rejection_reason: status === "rejected" ? "Add a venue" : undefined,
+        save: jest.fn().mockResolvedValue(true),
+      };
+      Event.findById = jest.fn().mockResolvedValue(event);
+
+      const response = await request(buildApp())
+        .put("/api/events/update/event-123")
+        .set("x-test-user-id", "alumni-1")
+        .send(eventPayload());
+
+      expect(response.status).toBe(200);
+      expect(event.status).toBe("pending");
+      expect(event.rejection_reason).toBeUndefined();
+      expect(event.save).toHaveBeenCalled();
+    }
+  );
+});

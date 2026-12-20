@@ -2,55 +2,53 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { formatDistanceToNow } from "date-fns";
 import {
   Loader2,
   MessageSquare,
+  MoreHorizontal,
   Search,
-  UserCheck,
-  UserMinus,
-  UserX,
-  Users,
   X,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/EmptyState";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import UserAvatar from "@/components/UserAvatar";
-import SuggestedConnections from "@/components/dashboard/SuggestedConnections";
 import { useAuth } from "@/context/AuthContext";
 import { useConversations } from "@/hooks/useConversations";
 import api from "@/lib/api";
 import { apiErrorMessage, cn } from "@/lib/utils";
+import { Glyph } from "@/components/dashboard/Glyph";
 
-type Bucket = "connected" | "received" | "sent" | "blocked";
+const HAIRLINE = "border-b border-[var(--g-hair)]";
 
-const FILTERS: { value: Bucket; label: string }[] = [
-  { value: "connected", label: "Connected" },
-  { value: "received", label: "Requests" },
-  { value: "sent", label: "Sent" },
-  { value: "blocked", label: "Blocked" },
-];
-
-interface ConnectionRow {
-  _id: string;
-  otherUser: {
-    _id: string;
-    name: string;
-    email?: string;
-    profilePicture?: string;
-    profile_picture?: string;
-  };
-}
+const classLine = (u: any) => {
+  const bits = [
+    [u.branch, u.batch && `’${String(u.batch).slice(-2)}`].filter(Boolean).join(" "),
+    u.current_role && u.current_company
+      ? `${u.current_role} at ${u.current_company}`
+      : u.current_role || u.current_company,
+  ].filter(Boolean);
+  if (bits.length) return bits.join(" · ");
+  if (u.role) return String(u.role).charAt(0).toUpperCase() + String(u.role).slice(1);
+  return u.email ?? "";
+};
 
 // The "My Connections" half of the Directory page: the viewer's own network
 // (accepted / received / sent), rebuilt light-themed to replace the old
 // standalone /dashboard/connections page.
-export const MyConnectionsPanel = () => {
+export const MyConnectionsPanel = ({ view }: { view: "my" | "requests" }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { createConversation } = useConversations();
 
-  const [bucket, setBucket] = useState<Bucket>("connected");
+  const [sort, setSort] = useState<"recent" | "name">("recent");
+  const [showBlocked, setShowBlocked] = useState(false);
   const [search, setSearch] = useState("");
   const [actioningId, setActioningId] = useState<string | null>(null);
 
@@ -154,239 +152,299 @@ export const MyConnectionsPanel = () => {
     }
   };
 
-  const rows: ConnectionRow[] = useMemo(() => {
-    const source =
-      bucket === "connected"
-        ? connected.map((c: any) => ({
-            ...c,
-            otherUser: c.requester?._id === user?.id ? c.recipient : c.requester,
-          }))
-        : bucket === "received"
-          ? received.map((c: any) => ({ ...c, otherUser: c.requester }))
-          : bucket === "sent"
-            ? sent.map((c: any) => ({ ...c, otherUser: c.recipient }))
-            : blocked
-                .filter((c: any) => c.blockedBy === user?.id)
-                .map((c: any) => ({
-                  ...c,
-                  otherUser: c.requester?._id === user?.id ? c.recipient : c.requester,
-                }));
-
-    const term = search.trim().toLowerCase();
-    const filtered = term
-      ? source.filter((row: any) =>
-          row.otherUser?.name?.toLowerCase().includes(term)
-        )
-      : source;
-
-    return filtered.filter((row: any) => row.otherUser?._id);
-  }, [bucket, connected, received, sent, blocked, search, user?.id]);
-
-  const isLoading =
-    bucket === "connected"
-      ? loadingConnected
-      : bucket === "received"
-        ? loadingReceived
-        : bucket === "sent"
-          ? loadingSent
-          : loadingBlocked;
-
-  const counts: Record<Bucket, number> = {
-    connected: connected.length,
-    received: received.length,
-    sent: sent.length,
-    blocked: blocked.filter((c: any) => c.blockedBy === user?.id).length,
+  const handleBlock = async (targetUserId: string) => {
+    setActioningId(targetUserId);
+    try {
+      await api.post("/chat/connections/block-user", { userId: targetUserId });
+      toast.success("User blocked");
+      invalidateAll();
+    } catch (error) {
+      toast.error(apiErrorMessage(error, "Failed to block user"));
+    } finally {
+      setActioningId(null);
+    }
   };
 
-  return (
-    <div className="space-y-6">
-      {/* Search */}
-      <div className="relative min-w-0">
-        <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-        <input
-          type="text"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder={`Search ${bucket}…`}
-          className="h-12 w-full rounded-full border border-border bg-card pl-12 pr-12 text-body-md text-foreground shadow-card placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring"
+  const other = (c: any) => (c.requester?._id === user?.id ? c.recipient : c.requester);
+
+  const connections = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    const list = (showBlocked
+      ? blocked.filter((c: any) => c.blockedBy === user?.id)
+      : connected
+    )
+      .map((c: any) => ({ ...c, otherUser: other(c) }))
+      .filter((c: any) => c.otherUser?._id)
+      .filter((c: any) => !term || c.otherUser.name?.toLowerCase().includes(term));
+    if (sort === "name") {
+      list.sort((a: any, b: any) => (a.otherUser.name ?? "").localeCompare(b.otherUser.name ?? ""));
+    } else {
+      list.sort(
+        (a: any, b: any) =>
+          new Date(b.updatedAt ?? b.createdAt ?? 0).getTime() -
+          new Date(a.updatedAt ?? a.createdAt ?? 0).getTime()
+      );
+    }
+    return list;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [connected, blocked, search, sort, showBlocked, user?.id]);
+
+  const blockedCount = blocked.filter((c: any) => c.blockedBy === user?.id).length;
+
+  // `stack`: on phones the actions drop to their own row under the name
+  // (request rows have two text buttons, which would squeeze the name).
+  const Person = ({ u, sub, children, stack = false }: { u: any; sub: string; children: React.ReactNode; stack?: boolean }) => (
+    <div className={cn("flex items-center gap-3", stack && "max-sm:flex-wrap")}>
+      <button
+        type="button"
+        onClick={() => navigate(`/dashboard/alumni/${u._id}`)}
+        className="shrink-0"
+        aria-label={`View ${u.name}`}
+      >
+        <UserAvatar
+          src={u.profilePicture || u.profile_picture}
+          name={u.name}
+          className="!h-11 !w-11 !text-[14px]"
         />
-        {search && (
+      </button>
+      <div className="min-w-0 flex-1">
+        <button
+          type="button"
+          onClick={() => navigate(`/dashboard/alumni/${u._id}`)}
+          className="block max-w-full truncate text-left text-[15px] font-extrabold text-foreground hover:underline"
+        >
+          {u.name}
+        </button>
+        {sub && <p className="truncate text-[13px] text-muted-foreground">{sub}</p>}
+      </div>
+      <div
+        className={cn(
+          "flex shrink-0 items-center gap-2",
+          stack && "max-sm:w-full max-sm:pl-14 max-sm:[&>*]:flex-1"
+        )}
+      >
+        {children}
+      </div>
+    </div>
+  );
+
+  const Empty = ({ text }: { text: string }) => (
+    <div className="flex items-center gap-3 py-4 text-[13.5px] text-muted-foreground">
+      <Glyph name="network" size={32} />
+      {text}
+    </div>
+  );
+
+  const Spinner = () => (
+    <div className="flex justify-center py-20">
+      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+    </div>
+  );
+
+  if (view === "requests") {
+    const timeAgo = (c: any) =>
+      c.createdAt && !Number.isNaN(new Date(c.createdAt).getTime())
+        ? formatDistanceToNow(new Date(c.createdAt), { addSuffix: true })
+        : "";
+    return (
+      <div className="grid items-start gap-8 xl:grid-cols-2 xl:gap-10">
+        <section className="min-w-0">
+          <h2 className="dash-h2 mb-1">
+            Received <span className="font-semibold text-muted-foreground">{received.length}</span>
+          </h2>
+          {loadingReceived ? (
+            <Spinner />
+          ) : received.filter((c: any) => c.requester?._id).length === 0 ? (
+            <Empty text="No pending requests. You're all caught up." />
+          ) : (
+            <div className="flex flex-col">
+              {received
+                .filter((c: any) => c.requester?._id)
+                .map((c: any) => {
+                  const note = c.requestMessage || c.message;
+                  return (
+                    <div key={c._id} className={cn(HAIRLINE, "py-3.5")}>
+                      <Person stack u={c.requester} sub={[classLine(c.requester), timeAgo(c)].filter(Boolean).join(" · ")}>
+                        <button
+                          type="button"
+                          disabled={actioningId === c._id}
+                          onClick={() => respond(c._id, "reject")}
+                          className="btn-gl"
+                        >
+                          Ignore
+                        </button>
+                        <button
+                          type="button"
+                          disabled={actioningId === c._id}
+                          onClick={() => respond(c._id, "accept")}
+                          className="btn-ink"
+                        >
+                          Accept
+                        </button>
+                      </Person>
+                      {note && (
+                        <p className="mt-2.5 rounded-xl bg-[var(--g-field)] sm:ml-14 px-3 py-2 text-[13px] text-foreground">
+                          {note}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+            </div>
+          )}
+        </section>
+
+        <section className="min-w-0">
+          <h2 className="dash-h2 mb-1">
+            Sent <span className="font-semibold text-muted-foreground">{sent.length}</span>
+          </h2>
+          {loadingSent ? (
+            <Spinner />
+          ) : sent.filter((c: any) => c.recipient?._id).length === 0 ? (
+            <Empty text="Requests you send show up here until they're accepted." />
+          ) : (
+            <div className="flex flex-col">
+              {sent
+                .filter((c: any) => c.recipient?._id)
+                .map((c: any) => (
+                  <div key={c._id} className={cn(HAIRLINE, "py-3.5")}>
+                    <Person u={c.recipient} sub={[classLine(c.recipient), timeAgo(c)].filter(Boolean).join(" · ")}>
+                      <button
+                        type="button"
+                        disabled={actioningId === c.recipient._id}
+                        onClick={() => cancel(c.recipient._id)}
+                        className="btn-gl"
+                      >
+                        Withdraw
+                      </button>
+                    </Person>
+                  </div>
+                ))}
+            </div>
+          )}
+        </section>
+      </div>
+    );
+  }
+
+  const loading = showBlocked ? loadingBlocked : loadingConnected;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="field-soft h-10 w-full sm:w-72">
+          <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="sr-only">Search your connections</span>
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search your connections"
+            className="text-[13.5px]"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              aria-label="Clear search"
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </label>
+        <button
+          type="button"
+          className="chip"
+          onClick={() => setSort((s) => (s === "recent" ? "name" : "recent"))}
+          aria-label="Toggle sort order"
+        >
+          Sort: {sort === "recent" ? "Recent" : "Name"}
+        </button>
+        {blockedCount > 0 && (
           <button
             type="button"
-            onClick={() => setSearch("")}
-            aria-label="Clear search"
-            className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            className="chip ml-auto"
+            aria-pressed={showBlocked}
+            onClick={() => setShowBlocked((v) => !v)}
           >
-            <X className="h-4 w-4" />
+            Blocked ({blockedCount})
           </button>
         )}
       </div>
 
-      {/* Bucket chips */}
-      <div className="flex flex-wrap gap-2">
-        {FILTERS.map(({ value, label }) => (
-          <button
-            key={value}
-            type="button"
-            onClick={() => setBucket(value)}
-            className={cn(
-              "rounded-full border px-4 py-2 text-label-md transition-colors",
-              bucket === value
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-muted-foreground hover:border-primary hover:text-primary"
-            )}
-          >
-            {label}
-            {counts[value] > 0 && (
-              <span className="ml-1.5 opacity-70">{counts[value]}</span>
-            )}
-          </button>
-        ))}
-      </div>
-
-      {/* Rows */}
-      {isLoading ? (
-        <div className="flex justify-center py-24">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      ) : rows.length === 0 ? (
-        <EmptyState
-          icon={<Users className="mx-auto h-14 w-14 text-muted-foreground/50" />}
-          title={
+      {loading ? (
+        <Spinner />
+      ) : connections.length === 0 ? (
+        <Empty
+          text={
             search
-              ? "No matches"
-              : bucket === "connected"
-                ? "No connections yet"
-                : bucket === "received"
-                  ? "No pending requests"
-                  : bucket === "sent"
-                    ? "No sent requests"
-                    : "No blocked users"
-          }
-          description={
-            search
-              ? "Try a different search term."
-              : bucket === "connected"
-                ? "Browse the directory and start connecting with fellow alumni."
-                : bucket === "received"
-                  ? "You're all caught up — new requests will show up here."
-                  : bucket === "sent"
-                    ? "Requests you send will show up here until they're accepted."
-                    : "Users you block will appear here."
+              ? "No matches. Try a different name."
+              : showBlocked
+                ? "No blocked users."
+                : "No connections yet. Browse Discover to start connecting."
           }
         />
       ) : (
-        <div className="space-y-3">
-          {rows.map((row: any) => (
-            <div
-              key={row._id}
-              className="flex items-center gap-4 rounded-card border border-border bg-card p-4 shadow-card transition-colors hover:border-primary/25"
-            >
-              <button
-                type="button"
-                onClick={() => navigate(`/dashboard/alumni/${row.otherUser._id}`)}
-                className="flex min-w-0 flex-1 items-center gap-4 text-left"
-              >
-                <UserAvatar
-                  src={row.otherUser.profilePicture || row.otherUser.profile_picture}
-                  name={row.otherUser.name}
-                  size="md"
-                  className="shrink-0"
-                />
-                <div className="min-w-0">
-                  <p className="truncate text-label-md text-foreground">
-                    {row.otherUser.name}
-                  </p>
-                  {row.otherUser.email && (
-                    <p className="truncate text-body-sm text-muted-foreground">
-                      {row.otherUser.email}
-                    </p>
-                  )}
-                </div>
-              </button>
-
-              <div className="flex shrink-0 items-center gap-2">
-                {bucket === "connected" && (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-x-6">
+          {connections.map((row: any) => (
+            <div key={row._id} className={cn(HAIRLINE, "py-3.5")}>
+              <Person u={row.otherUser} sub={classLine(row.otherUser)}>
+                {showBlocked ? (
+                  <button
+                    type="button"
+                    disabled={actioningId === row.otherUser._id}
+                    onClick={() => handleUnblock(row.otherUser._id)}
+                    className="btn-gl"
+                  >
+                    Unblock
+                  </button>
+                ) : (
                   <>
-                    <Button
-                      size="icon"
-                      variant="outline"
+                    <button
+                      type="button"
                       onClick={() => handleMessage(row.otherUser._id)}
-                      className="h-9 w-9 rounded-full border-border text-primary hover:border-primary hover:bg-primary-subtle"
+                      className="btn-gl btn-icon"
                       aria-label={`Message ${row.otherUser.name}`}
                     >
                       <MessageSquare className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      disabled={actioningId === row._id}
-                      onClick={() => handleRemove(row._id)}
-                      className="h-9 w-9 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                      aria-label={`Remove ${row.otherUser.name}`}
-                    >
-                      <UserMinus className="h-4 w-4" />
-                    </Button>
+                    </button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          type="button"
+                          className="btn-gl btn-icon"
+                          aria-label={`More options for ${row.otherUser.name}`}
+                        >
+                          <MoreHorizontal className="h-4 w-4" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => navigate(`/dashboard/alumni/${row.otherUser._id}`)}>
+                          View profile
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          disabled={actioningId === row._id}
+                          onClick={() => handleRemove(row._id)}
+                        >
+                          Remove connection
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          className="text-destructive focus:text-destructive"
+                          onClick={() => handleBlock(row.otherUser._id)}
+                        >
+                          Block
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </>
                 )}
-
-                {bucket === "received" && (
-                  <>
-                    <Button
-                      size="sm"
-                      disabled={actioningId === row._id}
-                      onClick={() => respond(row._id, "accept")}
-                      className="gap-1.5 rounded-full bg-primary px-4 text-label-md text-primary-foreground hover:bg-primary-hover"
-                    >
-                      <UserCheck className="h-4 w-4" />
-                      Accept
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      disabled={actioningId === row._id}
-                      onClick={() => respond(row._id, "reject")}
-                      className="h-9 w-9 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                      aria-label={`Decline ${row.otherUser.name}`}
-                    >
-                      <UserX className="h-4 w-4" />
-                    </Button>
-                  </>
-                )}
-
-                {bucket === "sent" && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={actioningId === row.otherUser._id}
-                    onClick={() => cancel(row.otherUser._id)}
-                    className="rounded-full border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                  >
-                    Cancel
-                  </Button>
-                )}
-
-                {bucket === "blocked" && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={actioningId === row.otherUser._id}
-                    onClick={() => handleUnblock(row.otherUser._id)}
-                    className="rounded-full border-border text-foreground hover:bg-muted"
-                  >
-                    Unblock
-                  </Button>
-                )}
-              </div>
+              </Person>
             </div>
           ))}
         </div>
       )}
-
-      {/* Recommended */}
-      <div className="pt-4">
-        <SuggestedConnections />
-      </div>
     </div>
   );
 };

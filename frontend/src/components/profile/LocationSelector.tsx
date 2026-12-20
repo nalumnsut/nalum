@@ -180,11 +180,11 @@ const LocationSelector: React.FC<LocationSelectorProps> = ({
   const sortedCountries = ["india", ...countryList.filter((c) => c !== "india")];
 
   return (
-    <div className="space-y-4">
+    <div className={variant === "light" ? "grid gap-x-4 gap-y-5 md:grid-cols-2" : "space-y-4"}>
       <div>
         <Label
           htmlFor="city"
-          className={variant === "light" ? "text-foreground" : "text-gray-300"}
+          className={variant === "light" ? "field-label" : "text-gray-300"}
         >
           City <span className="text-destructive">*</span>
         </Label>
@@ -202,7 +202,7 @@ const LocationSelector: React.FC<LocationSelectorProps> = ({
           placeholder="Enter your city"
           className={
             variant === "light"
-              ? "bg-background border-input text-foreground placeholder:text-muted-foreground focus:border-ring focus:ring-ring"
+              ? ""
               : "bg-black/20 border-white/10 text-white placeholder:text-gray-500 focus:border-blue-500/50 focus:ring-blue-500/20"
           }
         />
@@ -211,7 +211,7 @@ const LocationSelector: React.FC<LocationSelectorProps> = ({
       <div>
         <Label
           htmlFor="country"
-          className={variant === "light" ? "text-foreground" : "text-gray-300"}
+          className={variant === "light" ? "field-label" : "text-gray-300"}
         >
           Country <span className="text-destructive">*</span>
         </Label>
@@ -227,7 +227,7 @@ const LocationSelector: React.FC<LocationSelectorProps> = ({
             id="country"
             className={
               variant === "light"
-                ? "bg-background border-input text-foreground focus:border-ring focus:ring-ring"
+                ? ""
                 : "bg-black/20 border-white/10 text-white placeholder:text-gray-500 focus:border-blue-500/50 focus:ring-blue-500/20"
             }
           >
@@ -250,7 +250,7 @@ const LocationSelector: React.FC<LocationSelectorProps> = ({
         disabled={isLoading}
         className={
           variant === "light"
-            ? "w-full bg-card border-border text-foreground hover:bg-accent hover:text-accent-foreground"
+            ? "btn-gl w-fit md:col-span-2"
             : "w-full bg-black/20 border-white/10 text-white hover:bg-black/30 hover:text-white"
         }
       >

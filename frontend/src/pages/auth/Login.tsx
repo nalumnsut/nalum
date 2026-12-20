@@ -4,9 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SegmentedToggle } from "@/components/ui/SegmentedToggle";
-import { Eye, EyeOff, Mail, Lock, GraduationCap, Users, Briefcase, Home, ArrowLeft } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, GraduationCap, Users, Briefcase, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
-import nsutLogo from "@/assets/nsut-logo.svg";
 import nsutCampusHero from "@/assets/hero.webp";
 import apiClient from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
@@ -192,27 +191,15 @@ const Login = () => {
   };
 
   return (
-    <div className="flex flex-col min-h-[100dvh] w-full bg-gray-50 lg:grid lg:grid-cols-2 lg:h-screen lg:overflow-hidden">
+    <div className="flex flex-col min-h-[calc(100dvh-var(--header-h,0px))] w-full bg-gray-50 lg:grid lg:grid-cols-2 lg:h-[calc(100dvh-var(--header-h,0px))] lg:overflow-hidden">
       {/* Left Column: Image */}
-      <div className="relative hidden lg:flex flex-col items-start justify-between p-10 h-full">
+      <div className="relative hidden lg:flex flex-col items-start justify-end p-10 h-full">
         <img
           src={nsutCampusHero}
           alt="NSUT Campus"
           className="absolute inset-0 h-full w-full object-cover"
         />
         <div className="absolute inset-0 bg-black/50" />
-        <Link to="/" className="relative z-10 flex items-center gap-3">
-          <img src={nsutLogo} alt="Logo" width="80" height="80" className="h-16 md:h-20 w-auto object-contain" />
-          <div className="flex flex-col items-start">
-            <h1 className="text-xl md:text-2xl font-bold leading-none tracking-wide text-white whitespace-nowrap">
-              <span className="text-red-600">N</span>SUT
-              <span className="text-red-600"> ALUM</span>NI
-            </h1>
-            <span className="block text-[8px] md:text-xs text-white/90 font-bold tracking-widest">
-              ASSOCIATION
-            </span>
-          </div>
-        </Link>
         <div className="relative z-10 text-white">
           <h1 className="text-4xl font-serif font-bold">
             Reconnect. Rediscover.
@@ -228,9 +215,6 @@ const Login = () => {
         <button onClick={() => navigate(-1)} className="absolute top-4 left-4 z-20 p-2 text-nsut-maroon hover:text-nsut-maroon/80 transition-colors bg-white/80 rounded-full shadow-sm" aria-label="Go back">
           <ArrowLeft className="h-6 w-6 text-red-600" />
         </button>
-        <Link to="/" className="absolute top-4 right-4 z-20 p-2 text-nsut-maroon hover:text-nsut-maroon/80 transition-colors bg-white/80 rounded-full shadow-sm" aria-label="Go home">
-          <Home className="h-6 w-6 text-red-600" />
-        </Link>
         {/* Subtle Pattern Background */}
         <div className="absolute inset-0 opacity-5">
           <div className="absolute inset-0" style={{
@@ -240,18 +224,6 @@ const Login = () => {
         <div className="relative z-10 w-full max-w-md space-y-8">
           {/* Header */}
           <div>
-            <Link to="/" className="lg:hidden flex items-center gap-3 text-nsut-maroon mb-6 justify-center">
-              <img src={nsutLogo} alt="Logo" className="h-12 w-auto object-contain" />
-              <div className="flex flex-col items-start">
-                <h1 className="text-lg font-bold leading-none tracking-wide text-nsut-maroon whitespace-nowrap">
-                  <span className="text-red-600">N</span>SUT
-                  <span className="text-red-600"> ALUM</span>NI
-                </h1>
-                <span className="block text-[7px] text-gray-700 font-bold tracking-widest">
-                  ASSOCIATION
-                </span>
-              </div>
-            </Link>
             <h2 className="text-center text-3xl lg:text-4xl font-bold tracking-tight text-gray-900">
               Sign in to your account
             </h2>
