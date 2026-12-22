@@ -5,7 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { toast } from 'sonner';
 
 export const useLocationGuard = () => {
-  const { profile, isLoading } = useProfile();
+  const { profile, profileNotFound, isLoading } = useProfile();
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -19,7 +19,7 @@ export const useLocationGuard = () => {
     if (user?.role === 'admin') return;
 
     // 1. If no profile exists, redirect to profile creation
-    if (!profile) {
+    if (profileNotFound) {
       toast.info("Please set up your profile to continue", {
         description: "You need to complete your profile before accessing the dashboard.",
         id: "profile-guard",
@@ -27,6 +27,8 @@ export const useLocationGuard = () => {
       navigate('/profile-form', { replace: true });
       return;
     }
+
+    if (!profile) return;
 
     // 2. Only alumni are required to have location
     if (user?.role !== "alumni") return;
@@ -38,5 +40,5 @@ export const useLocationGuard = () => {
       });
       navigate('/dashboard/update-profile', { replace: true });
     }
-  }, [profile, isLoading, navigate, location.pathname, user?.role]);
+  }, [profile, profileNotFound, isLoading, navigate, location.pathname, user?.role]);
 };

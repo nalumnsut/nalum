@@ -25,6 +25,7 @@ export const loadExploreCommunities = () =>
   import("@/pages/communities/exploreCommunities");
 export const loadAboutPage = () => import("@/pages/About");
 export const loadAlumniMapPage = () => import("@/pages/AlumniMapPage");
+export const loadInstallPage = () => import("@/pages/Install");
 
 // Auth pages
 export const loadLogin = () => import("@/pages/auth/Login");

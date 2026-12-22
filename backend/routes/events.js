@@ -452,9 +452,11 @@ router.put("/update/:eventId", protect, uploadEventImage.single("event_image"), 
     event.max_participants = max_participants;
     event.contact_info = parsedContactInfo;
 
-    // If event was approved, set back to pending for re-approval
-    if (event.status === "approved") {
+    // Any edit goes back to the review queue. Admins can only act on pending
+    // events, so a rejected one left as rejected could never be approved.
+    if (event.status === "approved" || event.status === "rejected") {
       event.status = "pending";
+      event.rejection_reason = undefined;
     }
 
     await event.save();

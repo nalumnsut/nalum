@@ -64,7 +64,7 @@ router.post("/", async (req, res) => {
     });
   }
 
-  if (data.data.authProvider === "google") {
+  if (!data.data.password) {
     return res.status(400).json({
       err: true,
       code: 400,

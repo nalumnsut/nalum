@@ -50,10 +50,11 @@ export const FilterPillCombobox = ({
             role="combobox"
             aria-expanded={open}
             className={cn(
-              "rounded-full border text-sm font-medium focus:ring-ring h-10 justify-between transition-colors",
+              // Same look as the .chip filter: hairline when empty, flat ink once set.
+              "h-9 gap-1.5 rounded-full border-0 px-3.5 text-[13px] font-semibold transition-shadow focus:ring-0",
               value
-                ? "border-primary bg-primary-subtle text-primary hover:bg-primary-subtle hover:text-primary"
-                : "border-border bg-card text-foreground hover:border-primary hover:text-primary hover:bg-card",
+                ? "bg-primary text-primary-foreground shadow-none hover:bg-primary hover:text-primary-foreground"
+                : "bg-card text-foreground shadow-[inset_0_0_0_1px_var(--g-line)] hover:bg-card hover:text-foreground hover:shadow-[inset_0_0_0_1px_var(--g-line-strong)]",
               triggerClassName
             )}
           >
@@ -97,7 +98,7 @@ export const FilterPillCombobox = ({
           variant="ghost"
           size="icon"
           onClick={onClear}
-          className="text-muted-foreground hover:text-foreground h-8 w-8 shrink-0"
+          className="h-8 w-8 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
         >
           <X className="h-4 w-4" />
         </Button>

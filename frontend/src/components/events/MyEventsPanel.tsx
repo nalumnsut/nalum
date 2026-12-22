@@ -2,18 +2,21 @@ import { useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  Calendar,
-  MapPin,
-  Users,
+  Eye,
   Loader2,
+  MoreHorizontal,
   Pencil,
   Trash2,
   Plus,
-  ArrowRight,
-  CheckCircle2,
-  Clock,
-  AlertTriangle,
 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Glyph } from "@/components/dashboard/Glyph";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,7 +27,6 @@ import {
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import api from "@/lib/api";
-import { BASE_URL } from "@/lib/constants";
 import { eventTypeLabel } from "@/constants/eventTypes";
 import { EventRecord, formatEventWhen, isPastEvent } from "@/lib/events";
 import { cn } from "@/lib/utils";
@@ -35,9 +37,9 @@ type Bucket = "all" | "approved" | "pending" | "rejected" | "completed";
 
 const FILTERS: { value: Bucket; label: string }[] = [
   { value: "all", label: "All" },
-  { value: "approved", label: "Approved" },
-  { value: "pending", label: "Pending" },
-  { value: "rejected", label: "Action Required" },
+  { value: "approved", label: "Live" },
+  { value: "pending", label: "Awaiting approval" },
+  { value: "rejected", label: "Changes needed" },
   { value: "completed", label: "Completed" },
 ];
 
@@ -47,29 +49,30 @@ const bucketOf = (event: EventRecord): Exclude<Bucket, "all"> => {
   return isPastEvent(event.event_date) ? "completed" : "approved";
 };
 
+// Status chip and the dot that sits beside each row.
 const STATUS_PILL: Record<
   Exclude<Bucket, "all">,
-  { label: string; icon: typeof CheckCircle2; className: string }
+  { label: string; className: string; dot: string }
 > = {
   approved: {
-    label: "Approved",
-    icon: CheckCircle2,
+    label: "Live",
     className: "bg-success-subtle text-success",
+    dot: "bg-success",
   },
   pending: {
-    label: "Pending Review",
-    icon: Clock,
-    className: "bg-warning-subtle text-warning",
+    label: "Awaiting approval",
+    className: "bg-secondary text-foreground",
+    dot: "bg-muted-foreground",
   },
   rejected: {
-    label: "Action Required",
-    icon: AlertTriangle,
+    label: "Changes needed",
     className: "bg-primary-subtle text-primary-subtle-foreground",
+    dot: "bg-vermilion",
   },
   completed: {
     label: "Completed",
-    icon: CheckCircle2,
-    className: "bg-secondary text-secondary-foreground",
+    className: "bg-secondary text-muted-foreground",
+    dot: "bg-border",
   },
 };
 
@@ -141,58 +144,53 @@ export const MyEventsPanel = () => {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-24">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="flex justify-center py-16">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Filter chips + host CTA */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 scrollbar-hide sm:mx-0 sm:px-0">
           {FILTERS.map(({ value, label }) => {
             const count = value === "all" ? events.length : counts[value] || 0;
             return (
               <button
                 key={value}
+                type="button"
+                aria-pressed={filter === value}
                 onClick={() => setFilter(value)}
-                className={cn(
-                  "rounded-full border px-4 py-2 text-label-md transition-colors",
-                  filter === value
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-card text-muted-foreground hover:border-primary hover:text-primary"
-                )}
+                className="chip shrink-0"
               >
                 {label}
-                {count > 0 && <span className="ml-1.5 opacity-70">{count}</span>}
+                {count > 0 && <span className="opacity-60">{count}</span>}
               </button>
             );
           })}
         </div>
-
-        {hostingAllowed && (
-          <Link to="/dashboard/host-event">
-            <Button className="gap-2 rounded-full bg-primary px-5 text-label-md text-primary-foreground hover:bg-primary-hover">
-              <Plus className="h-4 w-4" />
-              Host New Event
-            </Button>
-          </Link>
-        )}
+        <span className="text-[13px] text-muted-foreground">
+          The Alumni Cell reviews every event before it goes live
+        </span>
       </div>
 
       {!hostingAllowed && (
-        <div className="rounded-card border border-warning/30 bg-warning-subtle p-4 text-body-sm text-foreground">
+        <div className="rounded-[18px] border border-warning/30 bg-warning-subtle p-4 text-[13px] text-foreground">
           Event hosting is temporarily disabled by administrators. You can still
-          manage the events you have already submitted.
+          view or delete your events, but edits are paused too.
         </div>
       )}
 
       {/* Rows */}
       {visible.length === 0 ? (
         <EmptyState
-          icon={<Calendar className="mx-auto h-14 w-14 text-muted-foreground/50" />}
+          icon={
+            <span className="mx-auto flex justify-center">
+              <Glyph name="events" size={40} />
+            </span>
+          }
           title={filter === "all" ? "No events yet" : "Nothing in this bucket"}
           description={
             filter === "all"
@@ -202,158 +200,149 @@ export const MyEventsPanel = () => {
           action={
             filter === "all" && hostingAllowed ? (
               <Link to="/dashboard/host-event">
-                <Button className="gap-2 rounded-full bg-primary px-5 text-primary-foreground hover:bg-primary-hover">
+                <Button className="gap-2">
                   <Plus className="h-4 w-4" />
-                  Host Your First Event
+                  Host your first event
                 </Button>
               </Link>
             ) : undefined
           }
         />
       ) : (
-        <div className="space-y-4">
+        <div>
           {visible.map((event) => {
             const bucket = bucketOf(event);
             const pill = STATUS_PILL[bucket];
-            const PillIcon = pill.icon;
             const needsAction = bucket === "rejected";
             // Pending events aren't publicly readable yet, so there is nothing
             // to link a detail page at.
             const canView = bucket !== "pending";
+            const editPath = `/dashboard/events/${event._id}/edit`;
 
             return (
               <article
                 key={event._id}
-                className={cn(
-                  "flex flex-col overflow-hidden rounded-card border shadow-card transition-colors md:flex-row",
-                  needsAction
-                    ? "border-primary/25 bg-accent"
-                    : "border-border bg-card hover:border-primary/25"
-                )}
+                className="flex items-start gap-3 border-b border-border py-4 last:border-b-0"
               >
-                {/* Banner */}
-                <div className="relative h-48 shrink-0 bg-muted md:h-auto md:w-2/5">
-                  {event.image_url ? (
-                    <img
-                      src={`${BASE_URL}${event.image_url}`}
-                      alt={event.title}
-                      loading="lazy"
-                      className="absolute inset-0 h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="absolute inset-0 flex items-center justify-center bg-secondary">
-                      <Calendar className="h-12 w-12 text-muted-foreground/50" />
-                    </div>
-                  )}
-                  <span
-                    className={cn(
-                      "absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-label-sm shadow-card",
-                      pill.className
-                    )}
-                  >
-                    <PillIcon className="h-3.5 w-3.5" />
-                    {pill.label}
-                  </span>
-                </div>
-
-                {/* Details */}
-                <div className="flex flex-1 flex-col justify-between gap-4 p-6">
-                  <div>
-                    <div className="mb-3 flex items-start justify-between gap-4">
-                      <h3 className="text-headline-md text-foreground">
-                        {event.title}
-                      </h3>
-                      <span className="ap-chip shrink-0">
-                        {eventTypeLabel(event.event_type)}
-                      </span>
-                    </div>
-
-                    <div className="mb-1 flex items-center gap-2 text-body-sm text-muted-foreground">
-                      <Calendar className="h-4 w-4 shrink-0" />
-                      <span>
-                        {formatEventWhen(event.event_date, event.event_time)}
-                      </span>
-                    </div>
-                    <div className="mb-1 flex items-center gap-2 text-body-sm text-muted-foreground">
-                      <MapPin className="h-4 w-4 shrink-0" />
-                      <span className="line-clamp-1">{event.location}</span>
-                    </div>
-                    {event.max_participants ? (
-                      <div className="flex items-center gap-2 text-body-sm text-muted-foreground">
-                        <Users className="h-4 w-4 shrink-0" />
-                        <span>Capacity: {event.max_participants}</span>
-                      </div>
-                    ) : null}
-
-                    <p className="mt-3 line-clamp-2 text-body-sm text-muted-foreground">
-                      {event.description}
-                    </p>
-
-                    {needsAction && (
-                      <div className="mt-4 rounded-lg border border-border bg-card p-4">
-                        <p className="mb-1 text-label-md text-foreground">
-                          Reviewer Feedback:
-                        </p>
-                        <p className="text-body-sm text-muted-foreground">
-                          {event.rejection_reason ||
-                            "No specific reason was provided. Please review your details and resubmit."}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Actions */}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      {needsAction ? (
-                        <Button
-                          variant="outline"
-                          onClick={() =>
-                            navigate(`/dashboard/events/${event._id}/edit`)
-                          }
-                          className="rounded-full border-primary px-5 text-label-md text-primary hover:bg-primary hover:text-primary-foreground"
-                        >
-                          Edit &amp; Resubmit
-                        </Button>
-                      ) : (
-                        <Button
-                          variant="ghost"
-                          onClick={() =>
-                            navigate(`/dashboard/events/${event._id}/edit`)
-                          }
-                          className="gap-1.5 rounded-full px-3 text-label-md text-muted-foreground hover:text-primary"
-                        >
-                          <Pencil className="h-4 w-4" />
-                          Edit
-                        </Button>
+                <span
+                  aria-hidden="true"
+                  className={cn("mt-[7px] h-2.5 w-2.5 shrink-0 rounded-full", pill.dot)}
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <h3 className="min-w-0 text-[15px] font-extrabold leading-snug [overflow-wrap:anywhere]">
+                      {event.title}
+                    </h3>
+                    <span
+                      className={cn(
+                        "inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-[12px] font-bold",
+                        pill.className
                       )}
-                      <Button
-                        variant="ghost"
-                        onClick={() => setDeleteTarget(event)}
-                        className="gap-1.5 rounded-full px-3 text-label-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                        Delete
-                      </Button>
-                    </div>
-
-                    {bucket === "pending" ? (
-                      <span className="text-body-sm italic text-muted-foreground">
-                        Waiting for review
-                      </span>
-                    ) : (
-                      canView && (
-                        <Button
-                          onClick={() => navigate(`/dashboard/events/${event._id}`)}
-                          className="gap-1.5 rounded-full bg-primary px-5 text-label-md text-primary-foreground hover:bg-primary-hover"
-                        >
-                          View Event
-                          <ArrowRight className="h-4 w-4" />
-                        </Button>
-                      )
-                    )}
+                    >
+                      {pill.label}
+                    </span>
                   </div>
+                  <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
+                    {[
+                      eventTypeLabel(event.event_type),
+                      formatEventWhen(event.event_date, event.event_time),
+                      event.location,
+                      event.max_participants
+                        ? `Capacity ${event.max_participants}`
+                        : null,
+                      bucket === "approved" ? `${event.likes} upvotes` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  {needsAction && (
+                    <>
+                      <p className="mt-2 rounded-xl bg-primary-subtle p-3 text-[13px] leading-snug text-primary-subtle-foreground">
+                        <span className="font-bold">Feedback from the Alumni Cell: </span>
+                        {event.rejection_reason ||
+                          "No specific reason was provided. Please review your details and resubmit."}
+                      </p>
+                      {hostingAllowed && (
+                        <button
+                          type="button"
+                          className="btn-ink mt-2.5"
+                          onClick={() => navigate(editPath)}
+                        >
+                          Edit and resubmit
+                        </button>
+                      )}
+                    </>
+                  )}
                 </div>
+
+                {/* Desktop: the actions inline */}
+                <div className="hidden shrink-0 items-center gap-1.5 md:flex">
+                  {!needsAction && canView && (
+                    <button
+                      type="button"
+                      className="btn-gl"
+                      onClick={() => navigate(`/dashboard/events/${event._id}`)}
+                    >
+                      View
+                    </button>
+                  )}
+                  {!needsAction && hostingAllowed && (
+                    <button
+                      type="button"
+                      className="btn-gl"
+                      onClick={() => navigate(editPath)}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      Edit
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    aria-label={`Delete ${event.title}`}
+                    onClick={() => setDeleteTarget(event)}
+                    className="btn-gl btn-icon text-muted-foreground hover:text-destructive"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {/* Phone: the same actions behind a ⋯ menu */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    aria-label={`Actions for ${event.title}`}
+                    className="-mr-1.5 -mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary data-[state=open]:bg-secondary md:hidden"
+                  >
+                    <MoreHorizontal className="h-5 w-5" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-44 rounded-2xl p-1.5">
+                    {canView && (
+                      <DropdownMenuItem
+                        className="gap-2.5 rounded-xl py-2.5"
+                        onSelect={() => navigate(`/dashboard/events/${event._id}`)}
+                      >
+                        <Eye className="h-4 w-4" />
+                        View
+                      </DropdownMenuItem>
+                    )}
+                    {hostingAllowed && (
+                      <DropdownMenuItem
+                        className="gap-2.5 rounded-xl py-2.5"
+                        onSelect={() => navigate(editPath)}
+                      >
+                        <Pencil className="h-4 w-4" />
+                        {needsAction ? "Edit and resubmit" : "Edit"}
+                      </DropdownMenuItem>
+                    )}
+                    {(canView || hostingAllowed) && <DropdownMenuSeparator />}
+                    <DropdownMenuItem
+                      className="gap-2.5 rounded-xl py-2.5 text-destructive focus:text-destructive"
+                      onSelect={() => setDeleteTarget(event)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Delete
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </article>
             );
           })}

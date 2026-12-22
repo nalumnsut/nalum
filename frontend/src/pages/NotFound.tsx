@@ -3,7 +3,6 @@ import { PreloadLink } from "@/components/PreloadLink";
 import { useEffect } from "react";
 import { Construction, Home, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import nsutLogo from "@/assets/nsut-logo.svg";
 
 const NotFound = () => {
   const location = useLocation();
@@ -16,7 +15,7 @@ const NotFound = () => {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-white via-gray-50 to-white flex items-center justify-center px-4">
+    <div className="relative min-h-[calc(100dvh-var(--header-h,0px))] py-16 bg-gradient-to-b from-white via-gray-50 to-white flex items-center justify-center px-4">
       {/* Plus Pattern Background */}
       <div className="absolute inset-0 opacity-5">
         <div className="absolute inset-0" style={{
@@ -25,13 +24,6 @@ const NotFound = () => {
       </div>
 
       <div className="relative z-10 max-w-2xl w-full text-center space-y-8">
-        {/* Logo */}
-        <div className="flex justify-center">
-          <div className="bg-white rounded-full p-4 shadow-lg">
-            <img src={nsutLogo} alt="NSUT Logo" width="64" height="64" className="h-16 w-16" />
-          </div>
-        </div>
-
         {/* Construction Icon */}
         <div className="flex justify-center">
           <div className="relative">

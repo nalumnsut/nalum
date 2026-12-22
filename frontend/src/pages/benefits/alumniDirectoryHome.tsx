@@ -1,3 +1,4 @@
+import { NETWORK_STATS } from "@/constants/networkStats";
 import { useState } from 'react';
 import { Users, Search, MapPin, Briefcase, GraduationCap, Network, Globe, MessageSquare, Calendar, Building2, Award, TrendingUp, Lock, ArrowRight, ChevronRight, Filter } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -62,7 +63,7 @@ const AlumniDirectoryHome = () => {
     {
       icon: Globe,
       title: 'Global Community',
-      description: 'Join a vibrant community of NSUT alumni spanning 50+ countries and hundreds of cities worldwide.',
+      description: `Join a vibrant community of NSUT alumni spanning ${NETWORK_STATS.countries} countries and hundreds of cities worldwide.`,
       gradient: 'bg-amber-50'
     },
     {

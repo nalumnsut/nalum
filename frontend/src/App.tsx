@@ -12,6 +12,9 @@ import {
   ConnectionLifecycleSync,
 } from "@/components/AppLifecycleSync";
 import { usePageTracking } from "@/hooks/usePageTracking";
+import { captureInviteFromUrl } from "@/lib/qrInvite";
+
+captureInviteFromUrl();
 import { AxiosError } from "axios";
 import { GoogleOAuthProvider } from '@react-oauth/google';
 

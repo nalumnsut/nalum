@@ -15,6 +15,7 @@ const {
   getPreferences,
   updatePreferences,
   getVapidPublicKey,
+  sendTestPush,
 } = require('../controllers/notification.controller');
 
 // Notification CRUD
@@ -28,6 +29,7 @@ router.delete('/post/:postId', protect, clearPostNotifications);
 router.delete('/:notificationId', protect, deleteNotification);
 
 // Push subscriptions
+router.post('/push/test', protect, sendTestPush);
 router.post('/push/subscribe', protect, subscribePush);
 router.post('/push/unsubscribe', protect, unsubscribePush);
 router.get('/push/vapid-public-key', getVapidPublicKey);

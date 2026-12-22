@@ -64,14 +64,17 @@ const FormSection = ({
   aside?: React.ReactNode;
   children: React.ReactNode;
 }) => (
-  <section className="rounded-card border border-border bg-card p-6 shadow-card">
-    <div className="mb-5 flex items-center justify-between gap-4 border-b border-border pb-3">
-      <h2 className="text-headline-md text-foreground">{title}</h2>
+  <section className="border-t border-[var(--g-hair)] pt-6 first:border-t-0 first:pt-0">
+    <div className="mb-4 flex items-center justify-between gap-4">
+      <h2 className="dash-h2">{title}</h2>
       {aside}
     </div>
     {children}
   </section>
 );
+
+const FIELD = "";
+const LABEL = "field-label";
 
 const RequiredMark = () => <span className="text-primary"> *</span>;
 
@@ -243,33 +246,33 @@ export const EventForm = ({ mode, event }: EventFormProps) => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="mx-auto max-w-7xl pb-12">
+    <form onSubmit={handleSubmit} className="pb-10">
       {/* Header */}
-      <div className="mb-8">
+      <div className="mb-6">
         <Link
           to={isEdit ? "/dashboard/events?tab=my" : "/dashboard/events"}
-          className="mb-4 inline-flex items-center gap-1.5 text-body-sm text-muted-foreground transition-colors hover:text-primary"
+          className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" />
           {isEdit ? "Back to My Events" : "Back to Events"}
         </Link>
-        <h1 className="mb-2 text-headline-lg-mobile text-primary md:text-headline-xl">
+        <h1 className="dash-h1">
           {isEdit ? "Edit Event" : "Host an Event"}
         </h1>
-        <p className="text-body-lg text-muted-foreground">
+        <p className="dash-sub">
           {isEdit
             ? "Update your event details and resubmit them for approval."
             : "Share opportunities, reunions, and networking gatherings with your fellow alumni."}
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,760px)_300px] lg:gap-10">
         {/* Form column */}
-        <div className="space-y-6 lg:col-span-2">
+        <div className="space-y-6">
           <FormSection
             title="Event Banner"
             aside={
-              <span className="flex items-center gap-1.5 text-label-sm text-muted-foreground">
+              <span className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
                 <Info className="h-3.5 w-3.5" />
                 Recommended size: 1200x400
               </span>
@@ -280,7 +283,7 @@ export const EventForm = ({ mode, event }: EventFormProps) => {
                 <img
                   src={imagePreview}
                   alt="Event banner preview"
-                  className="h-56 w-full rounded-lg border border-border object-cover"
+                  className="aspect-[3/1] w-full rounded-[18px] border border-border object-cover"
                 />
                 <Button
                   type="button"
@@ -296,15 +299,13 @@ export const EventForm = ({ mode, event }: EventFormProps) => {
             ) : (
               <label
                 htmlFor="event-banner"
-                className="flex h-56 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-primary/30 bg-muted transition-colors hover:border-primary/60 hover:bg-accent"
+                className="flex aspect-[3/1] min-h-[120px] w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[18px] border border-dashed border-[var(--g-line-strong)] bg-[var(--g-soft)] transition-colors hover:border-[var(--g-line-strong)]"
               >
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-card shadow-card">
-                  <ImagePlus className="h-5 w-5 text-primary" />
-                </span>
-                <span className="text-label-md text-foreground">
+                <ImagePlus className="h-5 w-5 text-muted-foreground" />
+                <span className="text-[13px] font-semibold text-foreground">
                   Upload an image
                 </span>
-                <span className="text-label-sm text-muted-foreground">
+                <span className="text-[12px] text-muted-foreground">
                   PNG, JPG, GIF up to 5MB
                 </span>
               </label>
@@ -317,16 +318,16 @@ export const EventForm = ({ mode, event }: EventFormProps) => {
               className="sr-only"
             />
             {isEdit && imagePreview && (
-              <p className="mt-3 text-label-sm text-muted-foreground">
+              <p className="mt-3 text-[12px] text-muted-foreground">
                 Upload a new image to replace the current banner.
               </p>
             )}
           </FormSection>
 
           <FormSection title="Basic Information">
-            <div className="space-y-4">
+            <div className="space-y-5">
               <div>
-                <Label htmlFor="title">
+                <Label className={LABEL} htmlFor="title">
                   Event Title
                   <RequiredMark />
                 </Label>
@@ -335,12 +336,12 @@ export const EventForm = ({ mode, event }: EventFormProps) => {
                   placeholder="e.g., Annual Tech Alumni Gala"
                   value={formData.title}
                   onChange={(e) => handleInputChange("title", e.target.value)}
-                  className="mt-1.5"
+                  
                 />
               </div>
 
               <div>
-                <Label htmlFor="event_type">
+                <Label className={LABEL} htmlFor="event_type">
                   Event Type
                   <RequiredMark />
                 </Label>
@@ -348,7 +349,7 @@ export const EventForm = ({ mode, event }: EventFormProps) => {
                   value={formData.event_type}
                   onValueChange={(value) => handleInputChange("event_type", value)}
                 >
-                  <SelectTrigger id="event_type" className="mt-1.5">
+                  <SelectTrigger id="event_type">
                     <SelectValue placeholder="Select category…" />
                   </SelectTrigger>
                   <SelectContent>
@@ -362,7 +363,7 @@ export const EventForm = ({ mode, event }: EventFormProps) => {
               </div>
 
               <div>
-                <Label htmlFor="description">
+                <Label className={LABEL} htmlFor="description">
                   Description
                   <RequiredMark />
                 </Label>
@@ -374,7 +375,6 @@ export const EventForm = ({ mode, event }: EventFormProps) => {
                   onResolverReady={(fn) => {
                     descriptionResolverRef.current = fn;
                   }}
-                  className="mt-1.5"
                   style={{ minHeight: "140px" }}
                 />
               </div>
@@ -382,10 +382,10 @@ export const EventForm = ({ mode, event }: EventFormProps) => {
           </FormSection>
 
           <FormSection title="Location & Time">
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-5">
+              <div className="grid gap-x-4 gap-y-5 md:grid-cols-2">
                 <div>
-                  <Label htmlFor="event_date" className="flex items-center gap-2">
+                  <Label htmlFor="event_date" className={`${LABEL} flex items-center gap-2`}>
                     <Calendar className="h-4 w-4" />
                     Date
                     <RequiredMark />
@@ -398,11 +398,11 @@ export const EventForm = ({ mode, event }: EventFormProps) => {
                     onChange={(e) =>
                       handleInputChange("event_date", e.target.value)
                     }
-                    className="mt-1.5"
+                    
                   />
                 </div>
                 <div>
-                  <Label htmlFor="event_time" className="flex items-center gap-2">
+                  <Label htmlFor="event_time" className={`${LABEL} flex items-center gap-2`}>
                     <Clock className="h-4 w-4" />
                     Time
                     <RequiredMark />
@@ -414,13 +414,13 @@ export const EventForm = ({ mode, event }: EventFormProps) => {
                     onChange={(e) =>
                       handleInputChange("event_time", e.target.value)
                     }
-                    className="mt-1.5"
+                    
                   />
                 </div>
               </div>
 
               <div>
-                <Label htmlFor="location" className="flex items-center gap-2">
+                <Label htmlFor="location" className={`${LABEL} flex items-center gap-2`}>
                   <MapPin className="h-4 w-4" />
                   Venue Address
                   <RequiredMark />
@@ -430,19 +430,16 @@ export const EventForm = ({ mode, event }: EventFormProps) => {
                   placeholder="Enter physical location or virtual meeting link"
                   value={formData.location}
                   onChange={(e) => handleInputChange("location", e.target.value)}
-                  className="mt-1.5"
+                  
                 />
               </div>
             </div>
           </FormSection>
 
           <FormSection title="Registration">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid gap-x-4 gap-y-5 md:grid-cols-2">
               <div>
-                <Label
-                  htmlFor="registration_link"
-                  className="flex items-center gap-2"
-                >
+                <Label htmlFor="registration_link" className={`${LABEL} flex items-center gap-2`}>
                   <LinkIcon className="h-4 w-4" />
                   Registration Link
                 </Label>
@@ -453,14 +450,11 @@ export const EventForm = ({ mode, event }: EventFormProps) => {
                   onChange={(e) =>
                     handleInputChange("registration_link", e.target.value)
                   }
-                  className="mt-1.5"
+                  
                 />
               </div>
               <div>
-                <Label
-                  htmlFor="max_participants"
-                  className="flex items-center gap-2"
-                >
+                <Label htmlFor="max_participants" className={`${LABEL} flex items-center gap-2`}>
                   <Users className="h-4 w-4" />
                   Max Participants
                 </Label>
@@ -473,20 +467,17 @@ export const EventForm = ({ mode, event }: EventFormProps) => {
                   onChange={(e) =>
                     handleInputChange("max_participants", e.target.value)
                   }
-                  className="mt-1.5"
+                  
                 />
               </div>
             </div>
           </FormSection>
 
           <FormSection title="Organizer Contact">
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-5">
+              <div className="grid gap-x-4 gap-y-5 md:grid-cols-2">
                 <div>
-                  <Label
-                    htmlFor="contact_email"
-                    className="flex items-center gap-2"
-                  >
+                  <Label htmlFor="contact_email" className={`${LABEL} flex items-center gap-2`}>
                     <Mail className="h-4 w-4" />
                     Email Address
                   </Label>
@@ -498,14 +489,11 @@ export const EventForm = ({ mode, event }: EventFormProps) => {
                     onChange={(e) =>
                       handleInputChange("contact_email", e.target.value)
                     }
-                    className="mt-1.5"
+                    
                   />
                 </div>
                 <div>
-                  <Label
-                    htmlFor="contact_phone"
-                    className="flex items-center gap-2"
-                  >
+                  <Label htmlFor="contact_phone" className={`${LABEL} flex items-center gap-2`}>
                     <Phone className="h-4 w-4" />
                     Phone Number
                   </Label>
@@ -521,16 +509,13 @@ export const EventForm = ({ mode, event }: EventFormProps) => {
                         sanitizePhone(e.target.value)
                       )
                     }
-                    className="mt-1.5"
+                    
                   />
                 </div>
               </div>
 
               <div>
-                <Label
-                  htmlFor="contact_website"
-                  className="flex items-center gap-2"
-                >
+                <Label htmlFor="contact_website" className={`${LABEL} flex items-center gap-2`}>
                   <Globe className="h-4 w-4" />
                   Event Website (Optional)
                 </Label>
@@ -541,42 +526,16 @@ export const EventForm = ({ mode, event }: EventFormProps) => {
                   onChange={(e) =>
                     handleInputChange("contact_website", e.target.value)
                   }
-                  className="mt-1.5"
+                  
                 />
               </div>
             </div>
           </FormSection>
-        </div>
-
-        {/* Sidebar */}
-        <div className="space-y-4 lg:sticky lg:top-6 lg:self-start">
-          <div className="overflow-hidden rounded-card border border-border bg-card shadow-card">
-            <div className="h-1 bg-primary" />
-            <div className="space-y-4 p-6">
-              <h2 className="flex items-center gap-2 text-headline-md text-foreground">
-                <Gavel className="h-5 w-5 text-primary" />
-                Publication Guidelines
-              </h2>
-              <p className="text-body-sm text-muted-foreground">
-                {isEdit
-                  ? "Edited events return to the review queue, so your changes stay hidden until an administrator approves them again."
-                  : "Your event submission is the first step in connecting our community. To maintain the standards of the NSUT alumni network, all events undergo a formal review by the administration team."}
-              </p>
-              <p className="text-body-sm text-muted-foreground">
-                You will receive a notification once your event is approved for
-                public visibility.
-              </p>
-              <p className="rounded-lg bg-muted p-4 text-body-sm text-muted-foreground">
-                If refinements are needed, our team will provide specific feedback
-                on your <strong className="font-semibold">My Events</strong> page.
-              </p>
-            </div>
-          </div>
-
+          <div className="flex flex-col-reverse gap-3 border-t border-[var(--g-hair)] pt-6 md:flex-row md:justify-end">
           <Button
             type="submit"
             disabled={isLoading}
-            className="h-11 w-full gap-2 bg-primary text-label-md text-primary-foreground hover:bg-primary-hover"
+            className="btn-ink w-full gap-2 md:w-auto"
           >
             {isLoading ? (
               <>
@@ -598,10 +557,33 @@ export const EventForm = ({ mode, event }: EventFormProps) => {
             onClick={() =>
               navigate(isEdit ? "/dashboard/events?tab=my" : "/dashboard/events")
             }
-            className="h-11 w-full text-label-md"
+            className="btn-gl w-full md:w-auto"
           >
             Cancel
           </Button>
+          </div>
+        </div>
+
+        {/* Sidebar */}
+        <div className="space-y-3 lg:sticky lg:top-6 lg:self-start">
+          <div className="space-y-3 border-t border-[var(--g-hair)] pt-5 lg:border-t-0 lg:pt-0">
+            <h2 className="flex items-center gap-2 text-[15px] font-extrabold text-foreground">
+              <Gavel className="h-4 w-4 text-muted-foreground" />
+              Publication guidelines
+            </h2>
+            <p className="text-[13px] leading-relaxed text-muted-foreground">
+              {isEdit
+                ? "Edited events return to the review queue, so your changes stay hidden until an administrator approves them again."
+                : "All events are reviewed by the Alumni Cell before they go live, to keep the NSUT alumni network high quality."}
+            </p>
+            <p className="text-[13px] leading-relaxed text-muted-foreground">
+              You will get a notification once your event is approved.
+            </p>
+            <p className="rounded-xl bg-secondary p-3 text-[13px] text-muted-foreground">
+              If changes are needed, feedback appears on your{" "}
+              <strong className="font-semibold text-foreground">Hosted by you</strong> list.
+            </p>
+          </div>
         </div>
       </div>
     </form>

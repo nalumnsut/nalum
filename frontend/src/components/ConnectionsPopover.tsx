@@ -1,3 +1,4 @@
+import Glyph from "@/components/dashboard/Glyph";
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { Loader2, UserCheck, UserX, XCircle, Users, Bell } from "lucide-react";
@@ -176,7 +177,7 @@ const ConnectionsPopover = () => {
     if (isLoadingReceived) {
       return (
         <div className="flex items-center justify-center py-8">
-          <Loader2 className="h-6 w-6 animate-spin text-blue-500" />
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
       );
     }
@@ -184,19 +185,19 @@ const ConnectionsPopover = () => {
     if (receivedRequests.length === 0) {
       return (
         <div className="text-center py-8">
-          <p className="text-gray-400 text-sm">No connection requests</p>
+          <p className="text-muted-foreground text-[13.5px]">No connection requests</p>
         </div>
       );
     }
 
     return (
-      <div className="space-y-3">
+      <div className="space-y-0">
         {receivedRequests.map((request) => {
           const profile = receivedProfiles[request.requester._id] || {};
           return (
             <div
               key={request._id}
-              className="p-3 bg-white/5 rounded-lg border border-white/10 hover:border-blue-500/30 transition-all"
+              className="px-1 py-3 border-b border-border last:border-0"
             >
               <Link
                 to={`/dashboard/alumni/${request.requester._id}`}
@@ -209,10 +210,10 @@ const ConnectionsPopover = () => {
                   size="md"
                 />
                 <div className="flex-1 min-w-0">
-                  <h4 className="font-medium text-sm text-white truncate">
+                  <h4 className="font-bold text-[13.5px] text-foreground truncate">
                     {request.requester.name}
                   </h4>
-                  <p className="text-xs text-gray-400 truncate">
+                  <p className="text-[12px] text-muted-foreground truncate">
                     {profile.batch} • {profile.branch}
                   </p>
                 </div>
@@ -221,15 +222,14 @@ const ConnectionsPopover = () => {
               <div className="flex gap-2">
                 <Button
                   size="sm"
-                  className="flex-1 h-8 text-xs bg-green-600 hover:bg-green-700"
+                  className="btn-ink flex-1 h-9 text-[13px]"
                   onClick={(e) => handleAccept(request._id, e)}
                 >
                   Accept
                 </Button>
                 <Button
                   size="sm"
-                  variant="destructive"
-                  className="flex-1 h-8 text-xs"
+                  className="btn-gl flex-1 h-9 text-[13px] hover:text-destructive"
                   onClick={(e) => handleReject(request._id, e)}
                 >
                   Reject
@@ -246,7 +246,7 @@ const ConnectionsPopover = () => {
     if (isLoadingSent) {
       return (
         <div className="flex items-center justify-center py-8">
-          <Loader2 className="h-6 w-6 animate-spin text-blue-500" />
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
       );
     }
@@ -254,19 +254,19 @@ const ConnectionsPopover = () => {
     if (sentRequests.length === 0) {
       return (
         <div className="text-center py-8">
-          <p className="text-gray-400 text-sm">No pending requests</p>
+          <p className="text-muted-foreground text-[13.5px]">No pending requests</p>
         </div>
       );
     }
 
     return (
-      <div className="space-y-3">
+      <div className="space-y-0">
         {sentRequests.map((request) => {
           const profile = sentProfiles[request.recipient._id] || {};
           return (
             <div
               key={request._id}
-              className="p-3 bg-white/5 rounded-lg border border-white/10 hover:border-blue-500/30 transition-all"
+              className="px-1 py-3 border-b border-border last:border-0"
             >
               <Link
                 to={`/dashboard/alumni/${request.recipient._id}`}
@@ -279,10 +279,10 @@ const ConnectionsPopover = () => {
                   size="md"
                 />
                 <div className="flex-1 min-w-0">
-                  <h4 className="font-medium text-sm text-white truncate">
+                  <h4 className="font-bold text-[13.5px] text-foreground truncate">
                     {request.recipient.name}
                   </h4>
-                  <p className="text-xs text-gray-400 truncate">
+                  <p className="text-[12px] text-muted-foreground truncate">
                     {profile.batch} • {profile.branch}
                   </p>
                 </div>
@@ -290,7 +290,7 @@ const ConnectionsPopover = () => {
 
               <Button
                 size="sm"
-                className="w-full h-8 text-xs bg-black hover:bg-black/90 text-white border border-white/10"
+                className="btn-gl w-full h-9 text-[13px]"
                 onClick={(e) => handleCancel(request.recipient._id, e)}
               >
                 <XCircle className="h-3 w-3 mr-1" />
@@ -308,37 +308,37 @@ const ConnectionsPopover = () => {
       <PopoverTrigger asChild>
         <Button
           variant="ghost"
-          className="relative h-16 w-16 rounded-full border-2 border-white/20 shadow-lg text-gray-400 hover:text-white hover:bg-white/10"
+          className="btn-icon relative bg-transparent hover:bg-muted"
           title="Notifications"
         >
-          <Bell className="h-8 w-8" />
+          <Glyph name="bell" active={receivedRequests.length > 0} size={22} />
           {receivedRequests.length > 0 && (
-            <span className="absolute top-0 right-0 h-4 w-4 rounded-full bg-red-500 border-2 border-slate-950 animate-pulse" />
+            <span className="absolute top-0 right-0 h-2.5 w-2.5 rounded-full bg-vermilion" />
           )}
         </Button>
       </PopoverTrigger>
       <PopoverContent
-        className="w-96 p-0 bg-slate-950 border-white/10 text-slate-100"
+        className="w-[380px] p-0 bg-card border-border text-foreground rounded-2xl shadow-sm"
         align="end"
       >
-        <div className="p-4 border-b border-white/10">
-          <h3 className="font-semibold text-white">Connections</h3>
+        <div className="px-4 py-3 border-b border-border">
+          <h3 className="dash-h2">Connections</h3>
         </div>
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <div className="px-4 pt-2">
-            <TabsList className="grid w-full grid-cols-2 bg-white/5">
-              <TabsTrigger value="received" className="text-xs">
+            <TabsList className="grid w-full grid-cols-2 bg-secondary">
+              <TabsTrigger value="received" className="text-[12.5px]">
                 Received
                 {receivedRequests.length > 0 && (
-                  <span className="ml-1.5 bg-red-500/20 text-red-400 px-1.5 rounded-full text-[10px]">
+                  <span className="ml-1.5 bg-vermilion text-white px-1.5 rounded-full text-[10px]">
                     {receivedRequests.length}
                   </span>
                 )}
               </TabsTrigger>
-              <TabsTrigger value="sent" className="text-xs">
+              <TabsTrigger value="sent" className="text-[12.5px]">
                 Sent
                 {sentRequests.length > 0 && (
-                  <span className="ml-1.5 bg-blue-500/20 text-blue-400 px-1.5 rounded-full text-[10px]">
+                  <span className="ml-1.5 bg-secondary text-muted-foreground px-1.5 rounded-full text-[10px]">
                     {sentRequests.length}
                   </span>
                 )}

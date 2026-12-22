@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Offline · NSUT Alumni Network</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        box-sizing: border-box;
+        background: #f8f9fa;
+        color: #191c1d;
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        text-align: center;
+      }
+      main { max-width: 360px; }
+      img { width: 88px; height: 88px; }
+      h1 { font-size: 22px; margin: 20px 0 8px; }
+      p { margin: 0 0 24px; color: #5b403c; line-height: 1.5; }
+      button {
+        border: 0;
+        border-radius: 999px;
+        padding: 12px 28px;
+        font-size: 15px;
+        font-weight: 600;
+        color: #fff;
+        background: #990000;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img src="/android-chrome-192x192.png" alt="" />
+      <h1>You're offline</h1>
+      <p>NALUM needs an internet connection. Check your connection and try again.</p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>

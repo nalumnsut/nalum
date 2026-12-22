@@ -23,23 +23,33 @@ export default {
 		extend: {
 			fontFamily: {
 				// "Academic Prestige" uses Hanken Grotesk across every role.
-				sans: ["Hanken Grotesk", "ui-sans-serif", "system-ui", "sans-serif"],
+				// Driven by --font-sans so the dashboard theme can swap the face.
+				sans: ["var(--font-sans)", "Hanken Grotesk", "ui-sans-serif", "system-ui", "sans-serif"],
 				// Retained for the public marketing pages until they are migrated.
 				display: ["Montserrat", "ui-sans-serif", "system-ui", "sans-serif"],
 				serif: ["Lora", "ui-serif", "Georgia", "serif"],
 			},
 			// Semantic type scale from design.md. Mobile headline pairs with its
 			// desktop counterpart: text-headline-lg-mobile md:text-headline-lg
+			// Semantic type scale from design.md, driven by CSS variables so the
+			// dashboard theme (.theme-graphite in index.css) can tighten it without
+			// touching the public pages. The fallback is the original value.
 			fontSize: {
-				"headline-xl": ["36px", { lineHeight: "44px", letterSpacing: "-0.02em", fontWeight: "700" }],
-				"headline-lg": ["28px", { lineHeight: "36px", letterSpacing: "-0.01em", fontWeight: "600" }],
-				"headline-lg-mobile": ["24px", { lineHeight: "32px", letterSpacing: "-0.01em", fontWeight: "600" }],
-				"headline-md": ["20px", { lineHeight: "28px", fontWeight: "600" }],
-				"body-lg": ["18px", { lineHeight: "28px", fontWeight: "400" }],
-				"body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
-				"body-sm": ["14px", { lineHeight: "20px", fontWeight: "400" }],
-				"label-md": ["14px", { lineHeight: "16px", letterSpacing: "0.02em", fontWeight: "600" }],
-				"label-sm": ["12px", { lineHeight: "14px", fontWeight: "500" }],
+				"headline-xl": ["var(--fs-headline-xl, 36px)", { lineHeight: "var(--lh-headline-xl, 44px)", letterSpacing: "-0.02em", fontWeight: "700" }],
+				"headline-lg": ["var(--fs-headline-lg, 28px)", { lineHeight: "var(--lh-headline-lg, 36px)", letterSpacing: "-0.01em", fontWeight: "600" }],
+				"headline-lg-mobile": ["var(--fs-headline-lg-mobile, 24px)", { lineHeight: "var(--lh-headline-lg-mobile, 32px)", letterSpacing: "-0.01em", fontWeight: "600" }],
+				"headline-md": ["var(--fs-headline-md, 20px)", { lineHeight: "var(--lh-headline-md, 28px)", fontWeight: "600" }],
+				"body-lg": ["var(--fs-body-lg, 18px)", { lineHeight: "var(--lh-body-lg, 28px)", fontWeight: "400" }],
+				"body-md": ["var(--fs-body-md, 16px)", { lineHeight: "var(--lh-body-md, 24px)", fontWeight: "400" }],
+				"body-sm": ["var(--fs-body-sm, 14px)", { lineHeight: "var(--lh-body-sm, 20px)", fontWeight: "400" }],
+				"label-md": ["var(--fs-label-md, 14px)", { lineHeight: "16px", letterSpacing: "0.02em", fontWeight: "600" }],
+				"label-sm": ["var(--fs-label-sm, 12px)", { lineHeight: "14px", fontWeight: "500" }],
+				// Tailwind's own steps, variable-driven for the same reason.
+				base: ["var(--fs-base, 1rem)", { lineHeight: "var(--lh-base, 1.5rem)" }],
+				lg: ["var(--fs-lg, 1.125rem)", { lineHeight: "var(--lh-lg, 1.75rem)" }],
+				xl: ["var(--fs-xl, 1.25rem)", { lineHeight: "var(--lh-xl, 1.75rem)" }],
+				"2xl": ["var(--fs-2xl, 1.5rem)", { lineHeight: "var(--lh-2xl, 2rem)" }],
+				"3xl": ["var(--fs-3xl, 1.875rem)", { lineHeight: "var(--lh-3xl, 2.25rem)" }],
 			},
 			maxWidth: {
 				content: "var(--content-max)",
@@ -91,6 +101,11 @@ export default {
 					foreground: "hsl(var(--card-foreground))",
 				},
 				// --- Academic Prestige extended roles ---
+				// Graphite dashboard: the accent that marks active / new.
+				vermilion: {
+					DEFAULT: "hsl(var(--vermilion, 9 71% 48%))",
+					foreground: "hsl(var(--vermilion-foreground, 0 0% 100%))",
+				},
 				"primary-hover": "hsl(var(--primary-hover))",
 				"primary-active": "hsl(var(--primary-active))",
 				"primary-subtle": {
@@ -144,6 +159,7 @@ export default {
 				md: 'calc(var(--radius) - 2px)',
 				sm: 'calc(var(--radius) - 4px)',
 				card: '1rem',
+				sheet: '1.75rem',
 			},
 			keyframes: {
 				'accordion-down': {

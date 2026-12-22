@@ -362,3 +362,52 @@ exports.getVapidPublicKey = async (req, res) => {
     publicKey: publicKey,
   });
 };
+
+const TEST_PUSH_DELAY_MS = 5000;
+const TEST_PUSH_COOLDOWN_MS = 30 * 1000;
+const lastTestPushAt = new Map();
+
+/**
+ * Send a test push to the signed-in user's devices after a short delay,
+ * so they can close the app and see it arrive.
+ */
+exports.sendTestPush = async (req, res) => {
+  const userId = String(req.user.user_id);
+  const now = Date.now();
+  const last = lastTestPushAt.get(userId);
+
+  if (last && now - last < TEST_PUSH_COOLDOWN_MS) {
+    return res.status(429).json({
+      success: false,
+      message: 'Please wait a few seconds before sending another test.',
+    });
+  }
+
+  if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
+    return res.status(503).json({
+      success: false,
+      message: 'Push notifications are not available right now.',
+    });
+  }
+
+  const subscriptionCount = await PushSubscription.countDocuments({ user: userId, active: true });
+  if (subscriptionCount === 0) {
+    return res.status(404).json({
+      success: false,
+      message: 'Turn on notifications on this device first.',
+    });
+  }
+
+  lastTestPushAt.set(userId, now);
+  setTimeout(() => {
+    notificationService.sendTestPush(userId).catch((error) => {
+      console.error('Error sending test push:', error);
+    });
+  }, TEST_PUSH_DELAY_MS);
+
+  res.status(202).json({
+    success: true,
+    message: 'Test notification on its way',
+    delaySeconds: TEST_PUSH_DELAY_MS / 1000,
+  });
+};
