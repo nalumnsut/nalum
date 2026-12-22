@@ -5,20 +5,22 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const AUTO_DISMISS_MS = 12_000;
-const SHOW_DELAY_MS = 4_000; // wait a few seconds after login before showing
+const SHOW_DELAY_MS = 1_500; // brief delay after landing on dashboard before showing
 
 const PWAInstallPrompt = () => {
-  const { canPrompt, isStandalone, triggerInstall, dismiss } = usePWAInstall();
+  const { canPrompt, isStandalone, isIOS, isWithinCooldown, triggerInstall, dismiss } = usePWAInstall();
   const [visible, setVisible] = useState(false);
   const [exiting, setExiting] = useState(false);
   const [progress, setProgress] = useState(100);
 
+  const shouldOfferInstall = !isStandalone && !isWithinCooldown && (canPrompt || isIOS);
+
   // Delayed reveal after login
   useEffect(() => {
-    if (!canPrompt || isStandalone) return;
+    if (!shouldOfferInstall) return;
     const show = setTimeout(() => setVisible(true), SHOW_DELAY_MS);
     return () => clearTimeout(show);
-  }, [canPrompt, isStandalone]);
+  }, [shouldOfferInstall]);
 
   // Auto-dismiss countdown
   useEffect(() => {
@@ -87,8 +89,9 @@ const PWAInstallPrompt = () => {
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-white">Get the App</p>
             <p className="text-xs text-gray-400 mt-0.5 leading-relaxed">
-              Install NALUM for faster access, offline support, and a native
-              feel.
+              {canPrompt
+                ? "Install NALUM for faster access, offline support, and a native feel."
+                : "Tap Share and choose \"Add to Home Screen\" to install NALUM on your iPhone."}
             </p>
           </div>
 
@@ -104,21 +107,23 @@ const PWAInstallPrompt = () => {
 
         {/* Actions */}
         <div className="flex gap-2 mt-3">
-          <Button
-            onClick={handleInstall}
-            size="sm"
-            className="flex-1 h-8 text-xs bg-blue-600 hover:bg-blue-700 text-white gap-1.5"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Install
-          </Button>
+          {canPrompt && (
+            <Button
+              onClick={handleInstall}
+              size="sm"
+              className="flex-1 h-8 text-xs bg-blue-600 hover:bg-blue-700 text-white gap-1.5"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Install
+            </Button>
+          )}
           <Button
             onClick={handleDismiss}
             size="sm"
             variant="ghost"
             className="flex-1 h-8 text-xs text-gray-400 hover:text-white hover:bg-white/10"
           >
-            Not now
+            {canPrompt ? "Not now" : "Got it"}
           </Button>
         </div>
       </div>
