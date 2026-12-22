@@ -16,8 +16,14 @@ export default defineConfig(({ mode }) => {
       },
       proxy: {
         '/api': {
-          target: mode === 'production' ? env.VITE_API_URL_PROD : env.VITE_API_URL_DEV,
+          target: mode === 'production' ? env.VITE_API_URL_PROD : (env.VITE_PROXY_TARGET || env.VITE_API_URL_DEV),
           changeOrigin: true,
+        },
+        // Socket.io goes through the dev server too, so a phone on the LAN only needs port 5173.
+        '/socket.io': {
+          target: env.VITE_PROXY_TARGET || env.VITE_API_URL_DEV,
+          changeOrigin: true,
+          ws: true,
         },
       },
     },

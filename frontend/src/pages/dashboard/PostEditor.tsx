@@ -10,6 +10,7 @@ import PostComposer, {
 } from "@/components/posts/PostComposer";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { canCreatePosts } from "@/lib/permissions";
 import { apiErrorMessage } from "@/lib/utils";
 import { trackEvent, trackFormSubmit } from "@/lib/analytics";
 
@@ -30,7 +31,7 @@ export default function PostEditor({ mode }: PostEditorProps) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [initial, setInitial] = useState<PostComposerInitial | undefined>(undefined);
 
-  const canPost = ["alumni", "admin", "faculty"].includes(user?.role ?? "");
+  const canPost = canCreatePosts(user?.role);
   const isAdmin = user?.role === "admin";
   const [isOwnPost, setIsOwnPost] = useState(true);
 
@@ -108,12 +109,12 @@ export default function PostEditor({ mode }: PostEditorProps) {
     return (
       <div className="mx-auto max-w-3xl py-12">
         <EmptyState
-          icon={<Info className="mx-auto h-14 w-14 text-muted-foreground/50" />}
+          icon={<Info className="mx-auto h-12 w-12 text-muted-foreground/50" />}
           title="Posting is limited for now"
           description="Publishing to the community feed is currently open to alumni and faculty."
           action={
             <Link to="/dashboard/posts">
-              <Button className="gap-2 rounded-full bg-primary px-5 text-primary-foreground hover:bg-primary-hover">
+              <Button className="btn-ink gap-2">
                 <ArrowLeft className="h-4 w-4" />
                 Back to Posts
               </Button>
@@ -126,8 +127,8 @@ export default function PostEditor({ mode }: PostEditorProps) {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-32">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="flex justify-center py-24">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
       </div>
     );
   }
@@ -136,12 +137,12 @@ export default function PostEditor({ mode }: PostEditorProps) {
     return (
       <div className="mx-auto max-w-3xl py-12">
         <EmptyState
-          icon={<Info className="mx-auto h-14 w-14 text-muted-foreground/50" />}
+          icon={<Info className="mx-auto h-12 w-12 text-muted-foreground/50" />}
           title="Can't edit this post"
           description={loadError}
           action={
             <Link to="/dashboard/posts?tab=my">
-              <Button className="gap-2 rounded-full bg-primary px-5 text-primary-foreground hover:bg-primary-hover">
+              <Button className="btn-ink gap-2">
                 <ArrowLeft className="h-4 w-4" />
                 Back to My Posts
               </Button>
@@ -154,34 +155,34 @@ export default function PostEditor({ mode }: PostEditorProps) {
 
   return (
     <div className="animate-in fade-in slide-in-from-bottom-4 text-foreground duration-500">
-      <div className="mx-auto max-w-7xl pb-12">
-        <div className="mb-8 flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div className="pb-10">
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <Link
               to="/dashboard/posts"
-              className="mb-2 inline-flex items-center gap-2 text-body-sm text-muted-foreground hover:text-primary"
+              className="mb-2 inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="h-4 w-4" />
               Back to Posts
             </Link>
-            <h1 className="text-headline-lg-mobile text-primary md:text-headline-xl">
-              {mode === "edit" ? "Edit Post" : "Create Post"}
+            <h1 className="dash-h1">
+              {mode === "edit" ? "Edit post" : "New post"}
             </h1>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex w-full flex-col-reverse gap-3 sm:w-auto sm:flex-row sm:items-center">
             <Button
               variant="outline"
               onClick={() => navigate(-1)}
               disabled={saving}
-              className="rounded-full border-border px-5 text-label-md text-muted-foreground hover:border-primary hover:text-primary"
+              className="btn-gl"
             >
               Cancel
             </Button>
             <Button
               onClick={handleSubmit}
               disabled={saving}
-              className="gap-2 rounded-full bg-primary px-6 text-label-md text-primary-foreground hover:bg-primary-hover"
+              className="btn-ink gap-2"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               {mode === "edit" ? "Resubmit Post" : "Publish Post"}
@@ -198,12 +199,12 @@ export default function PostEditor({ mode }: PostEditorProps) {
           }
           sidebar={
             <>
-              <section className="rounded-card border border-border bg-accent p-6">
-                <h2 className="mb-3 flex items-center gap-2 text-headline-md text-primary">
-                  <Gavel className="h-5 w-5" />
+              <section>
+                <h2 className="mb-3 flex items-center gap-2 dash-h2">
+                  <Gavel className="h-4 w-4" />
                   Community Guidelines
                 </h2>
-                <p className="text-body-sm text-muted-foreground">
+                <p className="text-[13px] text-muted-foreground">
                   Keep it professional. Posts using offensive language, or promoting
                   a product or service outright, are removed during review — reframe
                   promotional material as a case study or lesson learned. Repeat
@@ -211,12 +212,12 @@ export default function PostEditor({ mode }: PostEditorProps) {
                 </p>
               </section>
 
-              <section className="rounded-card border border-border bg-card p-6 shadow-card">
-                <h2 className="mb-3 flex items-center gap-2 text-headline-md text-foreground">
-                  <Info className="h-5 w-5 text-muted-foreground" />
+              <section className="border-t border-[var(--g-hair)] pt-5">
+                <h2 className="mb-3 flex items-center gap-2 dash-h2">
+                  <Info className="h-4 w-4 text-muted-foreground" />
                   Before you publish
                 </h2>
-                <ul className="space-y-2 text-body-sm text-muted-foreground">
+                <ul className="space-y-2 text-[13px] text-muted-foreground">
                   <li>• Every post is reviewed by an administrator before it goes live.</li>
                   <li>• Markdown is supported — headings, lists, quotes and links.</li>
                   <li>• Type @ in the body to mention another alum.</li>

@@ -15,14 +15,15 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import PostCard from "@/components/posts/PostCard";
 import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { canCreatePosts } from "@/lib/permissions";
 import { SPRING, chipEntrance, popVariants } from "@/lib/motion";
 import { PostRecord, PostStatus, toPlainText } from "@/lib/posts";
-import { apiErrorMessage, cn } from "@/lib/utils";
+import { apiErrorMessage } from "@/lib/utils";
 
 type Bucket = "all" | PostStatus;
 
 const FILTERS: { value: Bucket; label: string }[] = [
-  { value: "all", label: "All Posts" },
+  { value: "all", label: "All" },
   { value: "approved", label: "Approved" },
   { value: "pending", label: "Pending" },
   { value: "rejected", label: "Rejected" },
@@ -48,14 +49,14 @@ export const MyPostsPanel = ({ embedded, action }: MyPostsPanelProps) => {
   const [deleteTarget, setDeleteTarget] = useState<PostRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const canPost = ["alumni", "admin", "faculty"].includes(user?.role ?? "");
+  const canPost = canCreatePosts(user?.role);
 
   const fetchMyPosts = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const { data } = await api.get("/posts/my/all");
-      setPosts(data.data.posts);
+      setPosts(data.data?.posts ?? []);
     } catch (err) {
       console.error("Error fetching posts:", err);
       setError(apiErrorMessage(err, "Failed to load your posts"));
@@ -118,7 +119,7 @@ export const MyPostsPanel = ({ embedded, action }: MyPostsPanelProps) => {
   if (!canPost) {
     return (
       <EmptyState
-        icon={<FileText className="mx-auto h-14 w-14 text-muted-foreground/50" />}
+        icon={<FileText className="mx-auto h-12 w-12 text-muted-foreground/50" />}
         title="Posting is limited for now"
         description="Publishing to the community feed is currently open to alumni and faculty."
       />
@@ -127,8 +128,8 @@ export const MyPostsPanel = ({ embedded, action }: MyPostsPanelProps) => {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-24">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="flex justify-center py-20">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
       </div>
     );
   }
@@ -136,13 +137,13 @@ export const MyPostsPanel = ({ embedded, action }: MyPostsPanelProps) => {
   if (error) {
     return (
       <EmptyState
-        icon={<FileText className="mx-auto h-14 w-14 text-muted-foreground/50" />}
+        icon={<FileText className="mx-auto h-12 w-12 text-muted-foreground/50" />}
         title="Couldn't load your posts"
         description={error}
         action={
           <Button
             onClick={fetchMyPosts}
-            className="rounded-full bg-primary px-5 text-primary-foreground hover:bg-primary-hover"
+            className="btn-ink"
           >
             Try again
           </Button>
@@ -152,12 +153,12 @@ export const MyPostsPanel = ({ embedded, action }: MyPostsPanelProps) => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {embedded && (
         <div className="flex items-center justify-between gap-4">
-          <h2 className="text-headline-md text-foreground">My Posts</h2>
+          <h2 className="dash-h2">My posts</h2>
           <Link to="/dashboard/posts/new">
-            <Button className="gap-2 rounded-full bg-primary px-4 text-label-md text-primary-foreground hover:bg-primary-hover">
+            <Button className="btn-ink gap-2">
               <PenSquare className="h-4 w-4" />
               Write
             </Button>
@@ -168,37 +169,26 @@ export const MyPostsPanel = ({ embedded, action }: MyPostsPanelProps) => {
       {!embedded && (
         <>
           <div className="flex items-center gap-3">
-            <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+            <label className="field-soft min-w-0 flex-1">
+              <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
               <input
                 type="text"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search your posts…"
-                className="h-12 w-full rounded-full border border-border bg-card pl-12 pr-12 text-body-md text-foreground shadow-card placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring"
+                className="min-w-0 flex-1 bg-transparent text-[14px] text-foreground outline-none placeholder:text-muted-foreground"
               />
-              <AnimatePresence>
-                {search && (
-                  // `y: "-50%"` in motion values, not a Tailwind translate —
-                  // framer owns `transform` once scale animates.
-                  <motion.button
-                    type="button"
-                    style={{ y: "-50%" }}
-                    variants={popVariants}
-                    initial="hidden"
-                    animate="visible"
-                    exit="exit"
-                    whileTap={{ scale: 0.85 }}
-                    transition={SPRING}
-                    onClick={() => setSearch("")}
-                    aria-label="Clear search"
-                    className="absolute right-4 top-1/2 text-muted-foreground hover:text-foreground"
-                  >
-                    <X className="h-4 w-4" />
-                  </motion.button>
-                )}
-              </AnimatePresence>
-            </div>
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  aria-label="Clear search"
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </label>
 
             {action}
           </div>
@@ -211,16 +201,11 @@ export const MyPostsPanel = ({ embedded, action }: MyPostsPanelProps) => {
                   key={value}
                   type="button"
                   {...chipEntrance(index)}
-                  whileHover={{ y: -2 }}
                   whileTap={{ scale: 0.95 }}
                   transition={SPRING}
                   onClick={() => setFilter(value)}
-                  className={cn(
-                    "rounded-full border px-4 py-2 text-label-md transition-colors",
-                    filter === value
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-card text-muted-foreground hover:border-primary hover:text-primary"
-                  )}
+                  aria-pressed={filter === value}
+                  className="chip"
                 >
                   {label}
                   {count > 0 && <span className="ml-1.5 opacity-70">{count}</span>}
@@ -233,7 +218,7 @@ export const MyPostsPanel = ({ embedded, action }: MyPostsPanelProps) => {
 
       {visible.length === 0 ? (
         <EmptyState
-          icon={<FileText className="mx-auto h-14 w-14 text-muted-foreground/50" />}
+          icon={<FileText className="mx-auto h-12 w-12 text-muted-foreground/50" />}
           title={posts.length === 0 ? "No posts yet" : "Nothing in this filter"}
           description={
             posts.length === 0
@@ -243,7 +228,7 @@ export const MyPostsPanel = ({ embedded, action }: MyPostsPanelProps) => {
           action={
             posts.length === 0 ? (
               <Link to="/dashboard/posts/new">
-                <Button className="gap-2 rounded-full bg-primary px-5 text-primary-foreground hover:bg-primary-hover">
+                <Button className="btn-ink gap-2">
                   <PenSquare className="h-4 w-4" />
                   Write your first post
                 </Button>
@@ -254,7 +239,7 @@ export const MyPostsPanel = ({ embedded, action }: MyPostsPanelProps) => {
       ) : (
         // Keyed on the filter so switching buckets re-runs the cascade;
         // AnimatePresence lets a deleted post leave and the rest close up.
-        <div key={filter} className="space-y-4">
+        <div key={filter}>
           <AnimatePresence>
             {visible.map((post, index) => (
               <PostCard

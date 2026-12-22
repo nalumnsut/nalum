@@ -1,81 +1,108 @@
+import { ArrowRight } from "lucide-react";
 import { PreloadLink } from "@/components/PreloadLink";
-import { LogIn, ArrowRight, Sparkles, Users, Network, Briefcase } from 'lucide-react';
+import { NETWORK_STATS } from "@/constants/networkStats";
 
-const ExploreLoginCta = () => {
-  const features = [
-    { icon: Network, text: 'Connect with 15,000+ Alumni' },
-    { icon: Briefcase, text: 'Access Career Opportunities' },
-    { icon: Users, text: 'Join Events & Communities' },
-  ];
+const destinations = [
+  {
+    figure: NETWORK_STATS.alumni,
+    unit: "alumni",
+    title: "Find your batchmates",
+    description: "Look people up by name, batch, branch or company.",
+    to: "/benefits/alumni-directory",
+  },
+  {
+    figure: NETWORK_STATS.countries,
+    unit: "countries",
+    title: "See who lives near you",
+    description: "Open the alumni map and zoom in on your city.",
+    to: "/map",
+  },
+  {
+    figure: NETWORK_STATS.companies,
+    unit: "companies",
+    title: "See where alumni work",
+    description: "Browse the companies by industry.",
+    to: "/communities/industries",
+  },
+  {
+    figure: NETWORK_STATS.clubs,
+    unit: "clubs and societies",
+    title: "Look up your old society",
+    description: "Every active club on campus, in one list.",
+    to: "/communities/clubs",
+  },
+];
 
-  return (
-    <div className="relative bg-gradient-to-b from-white via-nsut-beige/20 to-white py-16 md:py-24 overflow-hidden">
-      {/* Decorative Background Elements */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-nsut-maroon/5 rounded-full blur-3xl animate-pulse"></div>
-        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-nsut-yellow/10 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
-      </div>
-
-      <div className="container mx-auto px-4 relative z-10">
-        <div className="max-w-5xl mx-auto text-center">
-          {/* Heading */}
-          <h2 className="font-serif text-3xl md:text-5xl font-bold mb-4 animation-delay-200 animate-fade-in">
-            <span className="bg-gradient-to-r from-nsut-maroon via-[#800000] to-nsut-maroon bg-clip-text text-transparent">
-              Start Exploring Today
-            </span>
+const ExploreLoginCta = () => (
+  <section className="bg-white py-16 md:py-24">
+    <div className="container mx-auto max-w-7xl px-4">
+      <div className="flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h2 className="text-3xl font-bold tracking-tight text-[#b91c1c] sm:text-4xl md:text-5xl">
+            Start Exploring Today
           </h2>
-
-          {/* Subheading */}
-          <p className="text-gray-600 text-lg md:text-xl mb-8 max-w-2xl mx-auto leading-relaxed animation-delay-400 animate-fade-in">
-            Login to unlock the full NSUT Alumni experience and connect with thousands of fellow NSUTians worldwide
-          </p>
-
-          {/* Feature Pills */}
-          <div className="flex flex-wrap justify-center gap-3 md:gap-4 mb-10 animation-delay-600 animate-fade-in">
-            {features.map((feature, index) => (
-              <div
-                key={index}
-                className="group/pill flex items-center gap-2 bg-white border border-gray-200 rounded-full px-4 md:px-6 py-2 md:py-3 shadow-md hover:shadow-lg hover:border-nsut-yellow/50 transition-all duration-300 hover:-translate-y-1"
-              >
-                <feature.icon className="w-4 h-4 md:w-5 md:h-5 text-nsut-maroon group-hover/pill:scale-110 transition-transform duration-300" />
-                <span className="text-sm md:text-base font-medium text-gray-700">
-                  {feature.text}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          {/* CTA Buttons */}
-          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center animation-delay-800 animate-fade-in">
-            <PreloadLink
-              to="/login"
-              className="group/btn relative inline-flex items-center gap-2 md:gap-3 bg-gradient-to-r from-nsut-maroon to-[#800000] hover:from-[#800000] hover:to-nsut-maroon text-white px-6 md:px-10 py-3 md:py-5 rounded-xl font-bold text-base md:text-xl shadow-xl hover:shadow-2xl transition-all duration-300 overflow-hidden hover:scale-105"
-            >
-              {/* Shimmer effect */}
-              <div className="absolute inset-0 -translate-x-full group-hover/btn:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
-
-              <LogIn className="w-6 h-6 group-hover/btn:rotate-12 transition-transform duration-300" />
-              <span className="relative">Login to Explore</span>
-              <ArrowRight className="w-6 h-6 group-hover/btn:translate-x-1 transition-transform duration-300" />
-            </PreloadLink>
-
-            <PreloadLink
-              to="/signup"
-              className="group/btn inline-flex items-center gap-2 bg-white hover:bg-gray-50 text-nsut-maroon border-2 border-nsut-maroon hover:border-[#800000] px-6 md:px-10 py-3 md:py-5 rounded-xl font-bold text-base md:text-xl shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105"
-            >
-              <span>Create Account</span>
-              <ArrowRight className="w-5 h-5 group-hover/btn:translate-x-1 transition-transform duration-300" />
-            </PreloadLink>
-          </div>
-
-          {/* Bottom text */}
-          <p className="mt-6 text-sm text-gray-500 animation-delay-1000 animate-fade-in">
-            Join the network • It's free and takes less than 2 minutes
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-gray-700 md:text-lg">
+            Have a look around first. A free account unlocks full profiles,
+            contact details and search filters.
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+          <p className="order-last text-sm text-gray-600 lg:order-first">
+            Already registered?{" "}
+            <PreloadLink
+              to="/login"
+              className="font-semibold text-nsut-maroon underline underline-offset-4 hover:text-[#990000]"
+            >
+              Login
+            </PreloadLink>
+          </p>
+          <PreloadLink
+            to="/signup"
+            className="inline-flex items-center justify-center rounded-lg bg-nsut-maroon px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-[#990000] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nsut-maroon focus-visible:ring-offset-2"
+          >
+            Create Account
+          </PreloadLink>
+        </div>
       </div>
+
+      {/* Rows on phones, four ruled columns from lg */}
+      <ul className="mt-10 divide-y divide-gray-300 border-y border-gray-300 md:mt-12 lg:grid lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+        {destinations.map((item) => (
+          <li key={item.to} className="lg:px-7 lg:first:pl-0 lg:last:pr-0">
+            <PreloadLink
+              to={item.to}
+              className="group grid h-full grid-cols-[6.5rem_1fr_auto] items-center gap-4 py-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-nsut-maroon sm:grid-cols-[11rem_1fr_auto] sm:gap-6 sm:py-6 lg:flex lg:flex-col lg:items-start lg:gap-7 lg:py-8"
+            >
+              <span>
+                <span className="block text-2xl font-bold leading-none tracking-tight text-gray-900 sm:text-4xl lg:text-5xl">
+                  {item.figure}
+                </span>
+                <span className="mt-1.5 block text-xs text-gray-600 sm:text-sm lg:mt-2 lg:text-base">
+                  {item.unit}
+                </span>
+              </span>
+              <span>
+                <span className="block text-base font-semibold text-gray-900 transition-colors group-hover:text-nsut-maroon sm:text-lg">
+                  {item.title}
+                  <ArrowRight
+                    aria-hidden
+                    className="ml-2 hidden h-4 w-4 align-[-2px] text-nsut-maroon transition-transform group-hover:translate-x-1 lg:inline"
+                  />
+                </span>
+                <span className="mt-0.5 block text-sm leading-relaxed text-gray-600 sm:text-base">
+                  {item.description}
+                </span>
+              </span>
+              <ArrowRight
+                aria-hidden
+                className="h-5 w-5 text-gray-400 transition group-hover:translate-x-1 group-hover:text-nsut-maroon lg:hidden"
+              />
+            </PreloadLink>
+          </li>
+        ))}
+      </ul>
     </div>
-  );
-};
+  </section>
+);
 
 export default ExploreLoginCta;

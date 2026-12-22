@@ -1,21 +1,20 @@
+import { useState } from "react";
 import { useLocation } from "react-router-dom";
+import { LogOut, Search } from "lucide-react";
 import { PreloadLink } from "@/components/PreloadLink";
-import {
-  LayoutGrid,
-  Users,
-  LogOut,
-  MessageSquare,
-  Calendar,
-  FileText,
-  HelpCircle,
-  Heart,
-  BookOpen,
-} from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { useProfile } from "@/context/ProfileContext";
 import nsutLogo from "@/assets/nsut-logo.svg";
 import { useConversations } from "@/hooks/useConversations";
 import { cn } from "@/lib/utils";
 import { useContributionPopup } from "@/context/ContributionPopupContext";
+import { Glyph, GlyphName } from "@/components/dashboard/Glyph";
+import UserAvatar from "@/components/UserAvatar";
+import NotificationsPopover from "@/components/NotificationsPopover";
+import GlobalSearchModal from "@/components/GlobalSearchModal";
+import ThemeToggle from "@/components/dashboard/ThemeToggle";
+import { useSearchShortcut } from "@/hooks/useSearchShortcut";
+import { BRANCH_ABBREVIATIONS } from "@/constants/branches";
 
 interface SidebarProps {
   onNavigate?: () => void;
@@ -24,15 +23,29 @@ interface SidebarProps {
 interface NavItem {
   to: string;
   label: string;
-  icon: typeof LayoutGrid;
+  glyph: GlyphName;
   badge?: number;
 }
 
+/** "CSE ’27 · Student" — the line under the viewer's name. */
+const describeViewer = (batch?: string, branch?: string, role?: string) => {
+  const year = batch ? `’${String(batch).slice(-2)}` : "";
+  const short = branch ? BRANCH_ABBREVIATIONS[branch] || branch : "";
+  const cls = [short, year].filter(Boolean).join(" ");
+  const who = role ? role.charAt(0).toUpperCase() + role.slice(1) : "";
+  return [cls, who].filter(Boolean).join(" · ");
+};
+
+// Desktop navigation. It sits straight on the ground colour (no panel of its
+// own); the active item is the only white thing in it, with its glyph lit.
 const Sidebar = ({ onNavigate }: SidebarProps) => {
   const { logout, user } = useAuth();
+  const { profile } = useProfile();
   const location = useLocation();
   const { conversations } = useConversations();
   const openContributionPopup = useContributionPopup();
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  useSearchShortcut(setIsSearchOpen);
 
   const unreadCount = conversations.reduce(
     (acc: number, conv: { unreadCount?: number }) => acc + (conv.unreadCount || 0),
@@ -46,66 +59,104 @@ const Sidebar = ({ onNavigate }: SidebarProps) => {
 
   const isAlumni = user?.role === "alumni";
 
-  const navItems: NavItem[] = [
-    { to: "/dashboard", label: "Overview", icon: LayoutGrid },
-    { to: "/dashboard/alumni", label: "Directory", icon: Users },
-    {
-      to: "/dashboard/chat",
-      label: "Messages",
-      icon: MessageSquare,
-      badge: unreadCount,
-    },
-    { to: "/dashboard/events", label: "Events", icon: Calendar },
-    { to: "/dashboard/posts", label: "Posts", icon: FileText },
-    { to: "/dashboard/resources", label: "Resources", icon: BookOpen },
-    { to: "/dashboard/queries", label: "Queries", icon: HelpCircle },
+  const mainItems: NavItem[] = [
+    { to: "/dashboard", label: "Home", glyph: "home" },
+    { to: "/dashboard/alumni", label: "Network", glyph: "network" },
+    { to: "/dashboard/chat", label: "Messages", glyph: "messages", badge: unreadCount },
+    { to: "/dashboard/events", label: "Events", glyph: "events" },
+    { to: "/dashboard/posts", label: "Posts", glyph: "posts" },
   ];
 
-  return (
-    <aside className="h-screen w-64 flex flex-col bg-card border-r border-border sticky top-0">
-      {/* Header — h-20 is the single source of truth for this app's header
-          height; the page Header component (Header.tsx) is pinned to the
-          same value so the two borders line up exactly. */}
-      <div className="h-20 max-h-20 px-4 border-b border-border flex items-center gap-3 shrink-0">
-        <img src={nsutLogo} alt="NSUT Alumni" className="h-9 w-9" />
-        <h1 className="text-xl font-bold tracking-wide">
-          <span className="text-primary">N</span>
-          <span className="text-foreground">SUT</span>
-          <span className="text-primary"> ALUM</span>
-          <span className="text-foreground">NI</span>
-        </h1>
-      </div>
+  const moreItems: NavItem[] = [
+    { to: "/dashboard/resources", label: "Study resources", glyph: "resources" },
+    { to: "/dashboard/queries", label: "Help desk", glyph: "help" },
+  ];
 
-      {/* Navigation */}
-      <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-        {navItems.map(({ to, label, icon: Icon, badge }) => {
+  const name = profile?.user?.name || user?.name || "You";
+
+  return (
+    <aside className="sticky top-0 flex h-full w-[248px] flex-col gap-5 overflow-y-auto py-3.5 pl-1.5 pr-2 scrollbar-hide">
+      {/* Brand */}
+      <PreloadLink
+        to="/dashboard"
+        onClick={onNavigate}
+        className="flex items-center gap-2.5 px-2"
+      >
+        <img src={nsutLogo} alt="" className="h-9 w-9" />
+        <span className="text-[19px] font-extrabold leading-none tracking-[-0.03em] text-foreground">
+          <span className="text-vermilion">N</span>SUT <span className="text-vermilion">Alum</span>ni
+        </span>
+      </PreloadLink>
+
+      {/* Search + notifications */}
+      <div className="mx-1 flex items-center gap-1.5">
+      <button
+        type="button"
+        onClick={() => setIsSearchOpen(true)}
+        className="flex h-[42px] min-w-0 flex-1 items-center gap-2.5 rounded-[14px] bg-card pl-3 pr-2 text-[13.5px] text-muted-foreground shadow-[0_0_0_1px_var(--g-line)] transition-shadow hover:shadow-[0_0_0_1px_var(--g-line-strong)]"
+      >
+        <Search className="h-[17px] w-[17px]" aria-hidden="true" />
+        <span className="flex-1 text-left">Search</span>
+        <kbd className="inline-flex h-6 items-center rounded-[7px] bg-secondary px-1.5 font-sans text-[11.5px] font-semibold">
+          Ctrl K
+        </kbd>
+      </button>
+        <NotificationsPopover />
+      </div>
+      <GlobalSearchModal open={isSearchOpen} onOpenChange={setIsSearchOpen} />
+
+      {/* Main destinations */}
+      <nav aria-label="Dashboard" className="flex flex-col gap-0.5">
+        {mainItems.map(({ to, label, glyph, badge }) => {
           const active = isActive(to);
           return (
             <PreloadLink
               key={to}
               to={to}
               onClick={onNavigate}
+              aria-current={active ? "page" : undefined}
               className={cn(
-                "relative flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors duration-200",
+                "flex h-11 items-center gap-3 rounded-[14px] pl-3 pr-2.5 text-[14.5px] transition-colors",
                 active
-                  ? "text-primary before:absolute before:left-0 before:top-1/2 before:-translate-y-1/2 before:h-6 before:w-1 before:rounded-full before:bg-primary before:content-['']"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  ? "bg-card font-bold text-foreground shadow-[0_0_0_1px_var(--g-line),0_1px_3px_rgba(20,20,20,0.05)]"
+                  : "font-medium text-[var(--g-text2)] hover:bg-card/60",
               )}
             >
-              <div className="relative">
-                <Icon className="h-5 w-5" />
-                {!!badge && badge > 0 && (
-                  <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-card" />
-                )}
-              </div>
-              <span>{label}</span>
+              <Glyph name={glyph} active={active} />
+              <span className="flex-1">{label}</span>
+              {!!badge && badge > 0 && (
+                <span className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-vermilion px-1.5 text-[11.5px] font-bold text-vermilion-foreground">
+                  {badge > 99 ? "99+" : badge}
+                </span>
+              )}
             </PreloadLink>
           );
         })}
       </nav>
 
-      {/* Footer */}
-      <div className="p-4 border-t border-border space-y-3">
+      {/* Secondary destinations */}
+      <div className="flex flex-col gap-0.5">
+        <span className="dash-label px-3 pb-1.5">More</span>
+        {moreItems.map(({ to, label, glyph }) => {
+          const active = isActive(to);
+          return (
+            <PreloadLink
+              key={to}
+              to={to}
+              onClick={onNavigate}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex h-10 items-center gap-3 rounded-xl pl-[13px] pr-2.5 text-sm transition-colors",
+                active
+                  ? "bg-card font-bold text-foreground shadow-[0_0_0_1px_var(--g-line)]"
+                  : "font-medium text-[var(--g-text2)] hover:bg-card/60",
+              )}
+            >
+              <Glyph name={glyph} active={active} size={19} />
+              <span className="flex-1">{label}</span>
+            </PreloadLink>
+          );
+        })}
         {isAlumni && (
           <button
             type="button"
@@ -113,19 +164,37 @@ const Sidebar = ({ onNavigate }: SidebarProps) => {
               onNavigate?.();
               openContributionPopup();
             }}
-            className="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary-hover transition-colors"
+            className="flex h-10 items-center gap-3 rounded-xl pl-[13px] pr-2.5 text-left text-sm font-medium text-[var(--g-text2)] transition-colors hover:bg-card/60"
           >
-            <Heart className="h-4 w-4" />
-            <span>Contribute</span>
+            <Glyph name="give" size={19} />
+            <span className="flex-1">Give back</span>
           </button>
         )}
+      </div>
 
-        <button
-          onClick={logout}
-          className="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
+      {/* Viewer */}
+      <div className="mt-auto flex flex-col gap-1.5">
+        <PreloadLink
+          to="/dashboard/profile"
+          onClick={onNavigate}
+          className="flex min-w-0 items-center gap-2.5 rounded-[14px] px-2 py-2 transition-colors hover:bg-[var(--g-tonal)] focus-visible:bg-[var(--g-tonal)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--g-ink)]"
         >
-          <LogOut className="h-5 w-5" />
-          <span className="font-medium">Logout</span>
+          <UserAvatar src={profile?.profile_picture} name={name} size="sm" />
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-bold text-foreground">{name}</span>
+            <span className="block truncate text-xs text-muted-foreground">
+              {describeViewer(profile?.batch, profile?.branch, user?.role) || "View profile"}
+            </span>
+          </span>
+        </PreloadLink>
+        <ThemeToggle className="mx-1 flex" />
+        <button
+          type="button"
+          onClick={logout}
+          className="flex h-10 w-full items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium text-[var(--g-text2)] transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
+        >
+          <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
+          Log out
         </button>
       </div>
     </aside>

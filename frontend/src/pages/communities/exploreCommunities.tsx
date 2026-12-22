@@ -1,3 +1,4 @@
+import { NETWORK_STATS } from "@/constants/networkStats";
 import { useState } from 'react';
 import { Users, MessageSquare, Calendar, Network, Search, Send, Video, Globe, Lock, ArrowRight, ChevronRight, Heart, Sparkles, UserPlus } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -50,7 +51,7 @@ const ExploreCommunities = () => {
     {
       icon: Search,
       title: 'Alumni Directory',
-      description: 'Discover and connect with 15,000+ NSUT alumni worldwide through our comprehensive searchable directory.',
+      description: `Discover and connect with ${NETWORK_STATS.alumni} NSUT alumni worldwide through our comprehensive searchable directory.`,
       color: 'from-amber-500 to-amber-600',
       benefits: [
         'Search alumni by name, batch, or location',
@@ -79,7 +80,7 @@ const ExploreCommunities = () => {
     {
       icon: Users,
       title: 'Global Network',
-      description: 'Connect with alumni spanning 50+ countries and hundreds of cities worldwide.',
+      description: `Connect with alumni spanning ${NETWORK_STATS.countries} countries and hundreds of cities worldwide.`,
       gradient: 'bg-blue-50'
     },
     {

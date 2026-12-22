@@ -97,12 +97,12 @@ export const SuggestedConnections = () => {
 
   return (
     <PanelCard
-      title="Suggested Connections"
+      title="People you may know"
       subtitle="Based on your batch, branch and campus"
       footer={
         <PreloadLink
           to="/dashboard/alumni"
-          className="text-label-md text-primary transition-colors hover:text-primary-hover"
+          className="text-label-md font-bold text-foreground underline-offset-4 hover:underline"
         >
           Browse directory
         </PreloadLink>
@@ -150,7 +150,7 @@ export const SuggestedConnections = () => {
                     className="shrink-0"
                   />
                   <span className="min-w-0">
-                    <span className="block truncate text-label-md text-foreground transition-colors hover:text-primary">
+                    <span className="block truncate text-label-md font-bold text-foreground hover:underline">
                       {profile.user!.name}
                     </span>
                     <span className="mt-0.5 block truncate text-body-sm text-muted-foreground">
@@ -172,7 +172,7 @@ export const SuggestedConnections = () => {
                   }
                   aria-label={`Connect with ${profile.user!.name}`}
                   title={`Connect with ${profile.user!.name}`}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border text-primary transition-colors hover:border-primary hover:bg-primary-subtle"
+                  className="btn-gl btn-icon shrink-0"
                 >
                   <UserPlus className="h-4 w-4" />
                 </motion.button>

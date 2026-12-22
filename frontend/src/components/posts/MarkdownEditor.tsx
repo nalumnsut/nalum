@@ -17,10 +17,6 @@ import {
   X,
 } from "lucide-react";
 import MentionTextarea from "@/components/MentionTextarea";
-import {
-  SegmentedToggle,
-  SegmentedToggleOption,
-} from "@/components/ui/SegmentedToggle";
 import PostMarkdown from "@/components/posts/PostMarkdown";
 import { getCaretPosition } from "@/lib/caret";
 import { wordCount } from "@/lib/posts";
@@ -28,7 +24,7 @@ import { cn } from "@/lib/utils";
 
 type EditorMode = "write" | "preview";
 
-const MODE_OPTIONS: readonly SegmentedToggleOption<EditorMode>[] = [
+const MODE_OPTIONS: readonly { value: EditorMode; label: string; icon: typeof Eye }[] = [
   { value: "write", label: "Write", icon: PenLine },
   { value: "preview", label: "Preview", icon: Eye },
 ];
@@ -177,9 +173,9 @@ const MarkdownEditor = ({
   const words = wordCount(value);
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
+    <div className="overflow-hidden rounded-xl bg-[var(--g-field)] transition-[background-color,box-shadow] focus-within:bg-card focus-within:shadow-[0_0_0_1px_var(--g-ink),0_0_0_4px_rgba(20,20,20,0.08)]">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-0.5 border-b border-border bg-muted px-2 py-1.5">
+      <div className="flex flex-wrap items-center gap-0.5 border-b border-[var(--g-hair)] px-2 py-1.5">
         {tools.map((tool, index) =>
           "divider" in tool ? (
             <span
@@ -195,7 +191,7 @@ const MarkdownEditor = ({
               aria-label={tool.label}
               disabled={preview}
               onClick={tool.action}
-              className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-card hover:text-primary disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
+              className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-black/5 hover:text-foreground disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-muted-foreground"
             >
               <tool.icon className="h-4 w-4" />
             </button>
@@ -203,17 +199,27 @@ const MarkdownEditor = ({
         )}
 
         {/* Write / Preview */}
-        <SegmentedToggle
-          label="Editor mode"
-          value={preview ? "preview" : "write"}
-          onChange={(mode) => {
-            setPreview(mode === "preview");
-            setInsertMode(null);
-          }}
-          options={MODE_OPTIONS}
-          trackClassName="bg-card"
-          className="ml-auto h-9"
-        />
+        <div role="tablist" aria-label="Editor mode" className="segmented ml-auto !h-9">
+          {MODE_OPTIONS.map((option) => {
+            const on = (preview ? "preview" : "write") === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => {
+                  setPreview(option.value === "preview");
+                  setInsertMode(null);
+                }}
+                className="gap-1.5"
+              >
+                <option.icon className="h-3.5 w-3.5" />
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Body */}
@@ -244,7 +250,7 @@ const MarkdownEditor = ({
             }}
             placeholder={`${placeholder} Type @ to mention someone.`}
             className={cn(
-              "rounded-none border-0 bg-card px-4 py-4 text-body-md leading-relaxed",
+              "rounded-none border-0 bg-transparent px-4 py-4 text-body-md leading-relaxed",
               "focus-visible:ring-0 focus-visible:ring-offset-0"
             )}
             style={{ minHeight }}
@@ -302,7 +308,7 @@ const MarkdownEditor = ({
       </div>
 
       {/* Footer */}
-      <div className="flex items-center justify-between border-t border-border px-4 py-2.5 text-body-sm text-muted-foreground">
+      <div className="field-hint !mt-0 flex items-center justify-between border-t border-[var(--g-hair)] px-4 py-2.5 text-muted-foreground">
         <span className="flex items-center gap-2">
           <FileText className="h-4 w-4" />
           Markdown supported

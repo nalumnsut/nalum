@@ -84,7 +84,7 @@ export const MessageInput = ({
   };
 
   return (
-    <div className="p-3 border-t border-border bg-card">
+    <div className="px-4 py-3 border-t border-[var(--g-hair)] bg-card">
       <div className="flex gap-2 items-center min-w-0">
         <MentionTextarea
           value={message}
@@ -93,7 +93,10 @@ export const MessageInput = ({
           onFocus={handleFocus}
           onResolverReady={(fn) => { resolverRef.current = fn; }}
           placeholder="Type a message... (@mention)"
-          className="flex-1 min-w-0 min-h-[44px] resize-none bg-background border-input focus:border-primary focus:ring-ring/20 rounded-lg transition-all shadow-sm text-sm text-foreground placeholder:text-muted-foreground pr-2"
+          // One row: the browser default (2) made an empty box 64px tall,
+          // so the placeholder sat on the first of two lines.
+          rows={1}
+          className="block flex-1 min-w-0 min-h-[44px] resize-none bg-[var(--g-field)] border-0 rounded-full pl-4 pr-3 py-[11px] leading-[22px] transition-all text-[14px] text-foreground placeholder:text-muted-foreground"
           disabled={disabled}
           style={{ maxHeight: "84px", overflowY: "auto" }}
         />
@@ -101,7 +104,7 @@ export const MessageInput = ({
           onClick={handleSend}
           disabled={!message.trim() || disabled}
           size="icon"
-          className="h-[44px] w-[44px] rounded-full shadow-sm transition-all hover:scale-105 shrink-0 bg-primary hover:bg-primary-hover text-primary-foreground mb-0"
+          className="btn-ink btn-icon shrink-0"
         >
           <Send className="h-4 w-4" />
         </Button>

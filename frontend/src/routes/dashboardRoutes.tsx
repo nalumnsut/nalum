@@ -33,6 +33,7 @@ const ShowProfile = lazy(loadShowProfile);
 const UpdateProfile = lazy(loadUpdateProfile);
 const AlumniDirectory = lazy(loadAlumniDirectory);
 const ViewProfile = lazy(loadViewProfile);
+const AlumniMapDashboard = lazy(() => import("@/pages/dashboard/AlumniMapDashboard"));
 const VerifyAlumni = lazy(loadVerifyAlumni);
 const ChatPage = lazy(loadChatPage);
 const Events = lazy(loadEvents);
@@ -79,6 +80,7 @@ export function DashboardRoutes() {
         <Route path="/dashboard/update-profile" element={<UpdateProfile />} />
         <Route path="/dashboard/change-password" element={<ChangePassword />} />
         <Route path="/dashboard/alumni" element={<AlumniDirectory />} />
+        <Route path="/dashboard/alumni/map" element={<AlumniMapDashboard />} />
         <Route path="/dashboard/alumni/:userId" element={<ViewProfile />} />
         {/* Connections used to be its own page; it's now the "My Connections" tab on Directory. */}
         <Route

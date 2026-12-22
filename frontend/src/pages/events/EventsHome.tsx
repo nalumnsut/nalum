@@ -1,3 +1,4 @@
+import { UPCOMING_EVENTS } from '@/constants/upcomingEvents';
 import { useRef } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import {
@@ -29,16 +30,19 @@ interface EventTile {
   endDate?: Date;
   location: string;
   gradient: string;
+  /** Gets the large card while it is upcoming; moves to Completed once it ends */
   featured?: boolean;
+  /** Button label on the large card */
+  cta?: string;
 }
 
 // ── Helpers ──────────────────────────────────
 
 function resolveStatus(event: EventTile): EventStatus {
+  const now = new Date();
+  if (event.endDate && now > event.endDate) return 'Completed';
   if (event.featured) return 'Flagship Event';
   if (!event.endDate) return 'Coming Soon'; // no date set yet
-  const now = new Date();
-  if (now > event.endDate) return 'Completed';
   if (event.startDate && now >= event.startDate) return 'Ongoing';
   return 'Coming Soon';
 }
@@ -77,6 +81,21 @@ function formatDateRange(start?: Date, end?: Date): string {
 // If today < startDate (or no date) → Coming Soon
 
 const eventTiles: EventTile[] = [
+  // Shared with the home page: edit these in constants/upcomingEvents.ts
+  ...UPCOMING_EVENTS.map((event, index) => ({
+    id: 100 + index,
+    title: event.title,
+    subtitle: event.time ?? 'Time to be announced',
+    description: event.description,
+    link: event.registrationUrl ?? '#',
+    icon: Users,
+    startDate: new Date(event.startsAt),
+    endDate: new Date(event.endsAt),
+    location: event.venue ?? 'Venue to be announced',
+    gradient: 'from-[#731e2b] to-[#731e2b]',
+    featured: index === 0,
+    cta: event.registrationUrl ? 'Confirm attendance' : undefined,
+  })),
   {
     id: 1,
     title: 'Convocation 2025',
@@ -89,7 +108,6 @@ const eventTiles: EventTile[] = [
     endDate: new Date(2025, 1, 19),
     location: 'Yashobhoomi, Dwarka',
     gradient: 'from-[#800000] via-[#A00000] to-[#C00404]',
-    featured: true,
   },
   {
     id: 2,
@@ -158,6 +176,7 @@ const FeaturedCard = ({ event }: { event: EventTile }) => {
     >
       <Link
         to={event.link}
+        {...(event.link.startsWith('http') && { target: '_blank', rel: 'noopener noreferrer' })}
         className={`group relative flex flex-col md:flex-row overflow-hidden rounded-3xl shadow-xl hover:shadow-2xl transition-shadow duration-500 min-h-[340px] ${isPlaceholder ? 'pointer-events-none cursor-default' : ''}`}
       >
         {/* Gradient background */}
@@ -187,13 +206,13 @@ const FeaturedCard = ({ event }: { event: EventTile }) => {
             <span className={`text-xs font-bold uppercase tracking-widest px-3 py-1.5 rounded-full ${tagColor} shadow-sm`}>
               {status}
             </span>
-            <div className="flex items-center gap-4 text-white/70 text-sm">
+            <div className="flex flex-col gap-1.5 text-sm text-white/80 sm:flex-row sm:items-center sm:gap-4">
               <span className="flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5" />
+                <Clock className="w-3.5 h-3.5 shrink-0" />
                 {displayDate}
               </span>
               <span className="flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5" />
+                <MapPin className="w-3.5 h-3.5 shrink-0" />
                 {event.location}
               </span>
             </div>
@@ -219,7 +238,7 @@ const FeaturedCard = ({ event }: { event: EventTile }) => {
           {!isPlaceholder && (
             <div className="mt-8">
               <span className="inline-flex items-center gap-2 bg-white text-nsut-maroon font-semibold px-6 py-3 rounded-xl shadow-lg group-hover:shadow-xl group-hover:bg-nsut-yellow transition-all duration-300 text-sm">
-                Explore Event
+                {event.cta ?? 'Explore Event'}
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-300" />
               </span>
             </div>
@@ -244,6 +263,7 @@ const EventCard = ({ event }: { event: EventTile }) => {
     <motion.div variants={cardVariants} whileHover={isPlaceholder ? {} : { y: -6 }} className="h-full">
       <Link
         to={event.link}
+        {...(event.link.startsWith('http') && { target: '_blank', rel: 'noopener noreferrer' })}
         className={`group relative flex flex-col overflow-hidden rounded-2xl shadow-md hover:shadow-xl transition-all duration-500 h-[300px] ${isPlaceholder ? 'pointer-events-none cursor-default opacity-80' : ''}`}
       >
         {/* Gradient background */}
@@ -352,12 +372,12 @@ const EventsHome = () => {
   const heroY = useTransform(scrollYProgress, [0, 1], ['0%', '30%']);
   const heroOpacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
 
-  const featured = eventTiles.find((e) => e.featured)!;
-  const completed = eventTiles.filter(
-    (e) => !e.featured && (resolveStatus(e) === 'Completed'),
-  );
-  const comingSoon = eventTiles.filter(
-    (e) => !e.featured && (resolveStatus(e) === 'Coming Soon' || resolveStatus(e) === 'Ongoing'),
+  const featured = eventTiles.find((e) => resolveStatus(e) === 'Flagship Event');
+  const completed = eventTiles
+    .filter((e) => resolveStatus(e) === 'Completed')
+    .sort((a, b) => b.endDate!.getTime() - a.endDate!.getTime());
+  const comingSoon = eventTiles.filter((e) =>
+    ['Coming Soon', 'Ongoing'].includes(resolveStatus(e)),
   );
 
   return (
@@ -443,15 +463,17 @@ const EventsHome = () => {
           </motion.div>
 
           {/* ── Featured ── */}
-          <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.1 }}
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-16"
-          >
-            <FeaturedCard event={featured} />
-          </motion.div>
+          {featured && (
+            <motion.div
+              variants={containerVariants}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.1 }}
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-16"
+            >
+              <FeaturedCard event={featured} />
+            </motion.div>
+          )}
 
           {/* ── Completed Events ── */}
           {completed.length > 0 && (

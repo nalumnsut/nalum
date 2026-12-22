@@ -1,3 +1,4 @@
+import StickyRail from "@/components/dashboard/StickyRail";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -56,11 +57,11 @@ const SidebarCard = ({
 }) => (
   <section
     className={cn(
-      "rounded-card border border-border bg-card p-6 shadow-card",
+      "border-t border-border pt-5",
       className
     )}
   >
-    {title && <h2 className="ap-overline mb-4 border-b border-border pb-3">{title}</h2>}
+    {title && <h2 className="dash-label mb-3">{title}</h2>}
     {children}
   </section>
 );
@@ -227,11 +228,11 @@ export default function ViewPost() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-7xl space-y-6 pb-12">
+      <div className="space-y-5 pb-10">
         <Skeleton className="h-4 w-40" />
         <Skeleton className="h-12 w-3/4" />
         <Skeleton className="h-6 w-56" />
-        <Skeleton className="h-72 w-full rounded-card" />
+        <Skeleton className="h-72 w-full rounded-[18px]" />
       </div>
     );
   }
@@ -240,7 +241,7 @@ export default function ViewPost() {
     return (
       <div className="mx-auto max-w-3xl py-12">
         <EmptyState
-          icon={<AlertCircle className="mx-auto h-14 w-14 text-muted-foreground/50" />}
+          icon={<AlertCircle className="mx-auto h-12 w-12 text-muted-foreground/50" />}
           title="Post not found"
           description={
             error ||
@@ -248,7 +249,7 @@ export default function ViewPost() {
           }
           action={
             <Link to="/dashboard/posts">
-              <Button className="gap-2 rounded-full bg-primary px-5 text-primary-foreground hover:bg-primary-hover">
+              <Button className="btn-ink gap-2">
                 <ArrowLeft className="h-4 w-4" />
                 Back to Posts
               </Button>
@@ -274,13 +275,13 @@ export default function ViewPost() {
 
   return (
     <div className="animate-in fade-in slide-in-from-bottom-4 text-foreground duration-500">
-      <div className="mx-auto max-w-7xl pb-12">
+      <div className="pb-10">
         {/* Breadcrumb */}
         <nav
           aria-label="Breadcrumb"
-          className="mb-4 flex items-center gap-1 text-body-sm text-muted-foreground"
+          className="mb-4 flex items-center gap-1 text-[13px] text-muted-foreground"
         >
-          <Link to="/dashboard/posts" className="shrink-0 hover:text-primary">
+          <Link to="/dashboard/posts" className="shrink-0 hover:text-foreground">
             Posts
           </Link>
           <ChevronRight className="h-4 w-4 shrink-0" />
@@ -289,16 +290,16 @@ export default function ViewPost() {
           </span>
         </nav>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_320px]">
           {/* Article */}
-          <article className="space-y-6 lg:col-span-2">
-            <div className="rounded-card border border-border bg-card p-6 shadow-card md:p-8">
-              <h1 className="break-words text-headline-lg-mobile text-foreground md:text-headline-xl">
+          <article className="min-w-0 space-y-8">
+            <div>
+              <h1 className="dash-h1 break-words">
                 {post.title}
               </h1>
 
               {/* Byline */}
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-5">
                 {isAdminPost ? (
                   <div
                     role="button"
@@ -317,10 +318,10 @@ export default function ViewPost() {
                       size="md"
                     />
                     <span className="min-w-0">
-                      <span className="block truncate text-label-md text-foreground transition-colors group-hover/author:text-primary">
+                      <span className="block truncate text-[14px] font-bold text-foreground">
                         {author.name}
                       </span>
-                      <span className="block text-body-sm text-muted-foreground">
+                      <span className="block text-[12.5px] text-muted-foreground">
                         {new Date(post.createdAt).toLocaleDateString("en-US", {
                           year: "numeric",
                           month: "long",
@@ -341,10 +342,10 @@ export default function ViewPost() {
                       size="md"
                     />
                     <span className="min-w-0">
-                      <span className="block truncate text-label-md text-foreground transition-colors group-hover/author:text-primary">
+                      <span className="block truncate text-[14px] font-bold text-foreground">
                         {author.name}
                       </span>
-                      <span className="block text-body-sm text-muted-foreground">
+                      <span className="block text-[12.5px] text-muted-foreground">
                         {new Date(post.createdAt).toLocaleDateString("en-US", {
                           year: "numeric",
                           month: "long",
@@ -358,14 +359,14 @@ export default function ViewPost() {
 
                 <div className="flex items-center gap-2">
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     aria-pressed={liked}
                     onClick={toggleLike}
                     className={cn(
-                      "gap-2 rounded-full px-4 text-label-md",
+                      "h-9 gap-1.5 rounded-full px-3 text-[13px] font-semibold",
                       liked
-                        ? "border-primary text-primary"
-                        : "border-border text-muted-foreground hover:border-primary hover:text-primary"
+                        ? "text-primary"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     <ThumbsUp className={cn("h-4 w-4", liked && "fill-current")} />
@@ -373,9 +374,9 @@ export default function ViewPost() {
                   </Button>
 
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     onClick={handleShare}
-                    className="gap-2 rounded-full border-border px-4 text-label-md text-muted-foreground hover:border-primary hover:text-primary"
+                    className="h-9 gap-1.5 rounded-full px-3 text-[13px] font-semibold text-muted-foreground hover:text-foreground"
                   >
                     <Share2 className="h-4 w-4" />
                     <span className="hidden sm:inline">Share</span>
@@ -387,9 +388,9 @@ export default function ViewPost() {
                         variant="ghost"
                         size="icon"
                         aria-label="More actions"
-                        className="rounded-full text-muted-foreground hover:text-primary"
+                        className="h-9 w-9 rounded-full text-muted-foreground hover:text-foreground"
                       >
-                        <MoreHorizontal className="h-5 w-5" />
+                        <MoreHorizontal className="h-4 w-4" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
@@ -427,7 +428,7 @@ export default function ViewPost() {
 
               {/* Admin Query Message Banner if toggled */}
               {isAdminPost && showAdminQueryMessage && (
-                <div className="mt-4 flex flex-col gap-2 rounded-lg border border-warning/40 bg-warning-subtle p-4 text-body-sm text-foreground sm:flex-row sm:items-center sm:justify-between">
+                <div className="mt-4 flex flex-col gap-2 rounded-[14px] bg-warning-subtle p-3.5 text-[13px] text-foreground sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-2">
                     <Info className="h-4 w-4 shrink-0 text-warning" />
                     <span>Got any queries for the admin? You can submit them on the Queries page.</span>
@@ -445,10 +446,10 @@ export default function ViewPost() {
               {isOwner && post.status && post.status !== "approved" && (
                 <div
                   className={cn(
-                    "mt-6 rounded-lg border p-4 text-body-sm",
+                    "mt-5 rounded-[14px] p-3.5 text-[13px]",
                     post.status === "pending"
-                      ? "border-warning/30 bg-warning-subtle text-foreground"
-                      : "border-primary/25 bg-accent text-foreground"
+                      ? "bg-warning-subtle text-foreground"
+                      : "bg-primary-subtle text-foreground"
                   )}
                 >
                   <p className="mb-1 text-label-md">
@@ -466,19 +467,19 @@ export default function ViewPost() {
               )}
 
               {/* Body */}
-              <div className="mt-6">
+              <div className="mt-5 text-[15px] leading-[1.65]">
                 <PostMarkdown content={body} attachments={attachmentUrls} />
               </div>
 
               {/* Attached images */}
               {images.length > 0 && (
-                <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {images.map((image, index) => (
                     <button
                       key={image}
                       type="button"
                       onClick={() => setLightboxIndex(index)}
-                      className="group relative overflow-hidden rounded-card border border-border bg-surface-low text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      className="group relative overflow-hidden rounded-[18px] border border-border bg-secondary text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
                       <img
                         src={getPostImageUrl(image)}
@@ -494,14 +495,14 @@ export default function ViewPost() {
             {/* Comments */}
             <div
               id="comments"
-              className="rounded-card border border-border bg-card p-6 shadow-card md:p-8"
+              className="border-t border-border pt-6"
             >
               <CommentSection postId={post._id} />
             </div>
           </article>
 
           {/* Sidebar */}
-          <aside className="space-y-6">
+          <StickyRail className="space-y-6 lg:border-l lg:border-border lg:pl-8">
             <SidebarCard title="About the Author">
               <div className="text-center">
                 {isAdminPost ? (
@@ -523,19 +524,19 @@ export default function ViewPost() {
                     />
                   </Link>
                 )}
-                <p className="mt-3 break-words text-headline-md text-foreground">
+                <p className="mt-3 break-words text-[16px] font-extrabold text-foreground">
                   {author.name}
                 </p>
-                <p className="break-words text-body-sm text-muted-foreground">
+                <p className="break-words text-[13px] text-muted-foreground">
                   {authorHeadline(author)}
                 </p>
                 {author.batch && (
-                  <p className="mt-1 text-label-sm text-primary">
+                  <p className="mt-1 text-[12px] font-semibold text-muted-foreground">
                     {author.batch}
                   </p>
                 )}
                 {author.bio && (
-                  <p className="mt-3 break-words text-body-sm text-muted-foreground">
+                  <p className="mt-3 break-words text-[13px] text-muted-foreground">
                     {author.bio}
                   </p>
                 )}
@@ -543,7 +544,7 @@ export default function ViewPost() {
                   <Link to="/dashboard/queries" className="mt-4 block">
                     <Button
                       variant="outline"
-                      className="w-full rounded-full border-border text-label-md text-foreground hover:border-primary hover:text-primary"
+                      className="btn-gl w-full"
                     >
                       Ask a Query
                     </Button>
@@ -552,7 +553,7 @@ export default function ViewPost() {
                   <Link to={`/dashboard/alumni/${author._id}`} className="mt-4 block">
                     <Button
                       variant="outline"
-                      className="w-full rounded-full border-border text-label-md text-foreground hover:border-primary hover:text-primary"
+                      className="btn-gl w-full"
                     >
                       View Profile
                     </Button>
@@ -570,13 +571,13 @@ export default function ViewPost() {
                         to={`/dashboard/posts/${item._id}`}
                         className="group block"
                       >
-                        <p className="line-clamp-1 break-words text-label-md text-foreground group-hover:text-primary">
+                        <p className="line-clamp-1 break-words text-[14px] font-bold text-foreground">
                           {item.title}
                         </p>
-                        <p className="mt-1 line-clamp-2 whitespace-pre-line text-body-sm text-muted-foreground">
+                        <p className="mt-1 line-clamp-2 whitespace-pre-line text-[13px] text-muted-foreground">
                           {toPlainText(item.content)}
                         </p>
-                        <p className="mt-1 text-body-sm text-muted-foreground">
+                        <p className="mt-1 text-[12.5px] text-muted-foreground">
                           {item.userId?.name ?? "Unknown user"}
                           {item.userId?.batch && `, ${item.userId.batch}`}
                         </p>
@@ -594,7 +595,7 @@ export default function ViewPost() {
                     <Link
                       key={tag}
                       to={`/dashboard/posts?tag=${encodeURIComponent(tag)}`}
-                      className="ap-chip transition-colors hover:bg-primary-subtle hover:text-primary-subtle-foreground"
+                      className="tag transition-colors hover:bg-primary-subtle hover:text-primary-subtle-foreground"
                     >
                       {tag}
                     </Link>
@@ -603,18 +604,18 @@ export default function ViewPost() {
               </SidebarCard>
             )}
 
-            <section className="rounded-card border border-border bg-accent p-6">
-              <h2 className="mb-2 flex items-center gap-2 text-headline-md text-primary">
-                <Info className="h-5 w-5" />
+            <section className="rounded-[18px] bg-secondary p-4">
+              <h2 className="mb-2 flex items-center gap-2 dash-h2">
+                <Info className="h-4 w-4" />
                 Community Guidelines
               </h2>
-              <p className="text-body-sm text-muted-foreground">
+              <p className="text-[13px] text-muted-foreground">
                 Keep discussions professional, respectful, and relevant to the
                 academic nature of our alumni network. Constructive debate is
                 encouraged.
               </p>
             </section>
-          </aside>
+          </StickyRail>
         </div>
       </div>
 

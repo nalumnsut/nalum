@@ -1,7 +1,5 @@
 import { useState, useMemo } from "react";
-import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -45,10 +43,6 @@ export const ChatList = ({ onSelectConversation, selectedConversation, chats = [
   type FilterType = "all" | "unread" | "alumni" | "student" | "faculty";
   const [activeFilter, setActiveFilter] = useState<FilterType>("all");
 
-  if (!user) {
-    return <div className="p-4 text-center text-sm text-muted-foreground">Loading user data...</div>;
-  }
-
   const filteredChats = useMemo(() =>
     chats.filter((chat: any) => {
       const search = searchQuery.toLowerCase();
@@ -68,6 +62,10 @@ export const ChatList = ({ onSelectConversation, selectedConversation, chats = [
     }),
     [chats, searchQuery, activeFilter]);
 
+  if (!user) {
+    return <div className="p-4 text-center text-sm text-muted-foreground">Loading user data...</div>;
+  }
+
   const filters: { id: FilterType; label: string }[] = [
     { id: "all", label: "All" },
     { id: "unread", label: "Unread" },
@@ -79,30 +77,26 @@ export const ChatList = ({ onSelectConversation, selectedConversation, chats = [
   return (
     <div className="w-full h-full flex flex-col min-h-0 bg-transparent">
       {/* Header with Search */}
-      <div className="p-4 border-b border-border space-y-3 bg-card shrink-0">
-        <h2 className="text-headline-md text-foreground">Messages</h2>
+      <div className="px-4 pt-5 pb-2 space-y-3 shrink-0">
+        <h2 className="dash-h2">Messages</h2>
 
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
+        <label className="field-soft">
+          <Search className="h-4 w-4 shrink-0" />
+          <input
             placeholder="Search conversations..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 h-10 text-body-sm bg-background border-input text-foreground placeholder:text-muted-foreground focus-visible:ring-ring"
           />
-        </div>
+        </label>
 
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide pb-1">
+        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide py-1" role="tablist" aria-label="Filter">
           {filters.map((filter) => (
             <button
               key={filter.id}
               onClick={() => setActiveFilter(filter.id)}
-              className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-label-sm font-medium transition-colors whitespace-nowrap",
-                activeFilter === filter.id
-                  ? "border-primary bg-primary-subtle text-primary"
-                  : "border-border text-muted-foreground hover:border-primary hover:text-primary"
-              )}
+              role="tab"
+              aria-selected={activeFilter === filter.id}
+              className="chip shrink-0"
             >
               {filter.label}
             </button>
@@ -128,7 +122,7 @@ export const ChatList = ({ onSelectConversation, selectedConversation, chats = [
             )}
           </div>
         ) : (
-          <div className="divide-y divide-border">
+          <div className="px-2 pb-3 space-y-0.5">
             {filteredChats.map((chat: any) => {
               const isSelected = selectedConversation && (
                 selectedConversation._id === chat._id ||
@@ -141,32 +135,29 @@ export const ChatList = ({ onSelectConversation, selectedConversation, chats = [
                   key={chat._id}
                   onClick={() => onSelectConversation(chat)}
                   className={cn(
-                    "w-full p-4 text-left transition-colors group relative",
+                    "w-full px-3 py-2.5 text-left transition-colors group relative rounded-2xl",
                     isSelected
-                      ? "bg-primary-subtle hover:bg-primary-subtle"
-                      : "hover:bg-muted"
+                      ? "bg-secondary"
+                      : "hover:bg-secondary/60"
                   )}
                 >
-                  {isSelected && (
-                    <div className="absolute left-0 top-0 bottom-0 w-1 bg-primary" />
-                  )}
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-center gap-3">
                     <UserAvatar
                       name={chat.itemType === 'community' ? chat.name : (chat.otherParticipant?.name || "Unknown")}
                       src={chat.itemType === 'community' ? chat.avatar : (chat.otherParticipant?.profile_picture || chat.otherParticipant?.profilePicture)}
                       size="md"
-                      className="shrink-0"
+                      className="shrink-0 !h-11 !w-11 !text-[13px]"
                     />
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="font-medium text-sm truncate text-foreground min-w-0 flex-1">
+                        <p className="font-bold text-[14px] truncate text-foreground min-w-0 flex-1">
                           {chat.itemType === 'community' ? chat.name : (chat.otherParticipant?.name || "Unknown User")}
                         </p>
                         {(chat.lastMessage?.createdAt || chat.lastMessage?.timestamp) && (
                           <span className={cn(
-                            "text-[11px] shrink-0",
-                            chat.unreadCount > 0 ? "text-primary font-medium" : "text-muted-foreground"
+                            "text-[11.5px] shrink-0",
+                            "text-muted-foreground"
                           )}>
                             {formatMessageDate(chat.lastMessage.createdAt || chat.lastMessage.timestamp)}
                           </span>
@@ -175,7 +166,7 @@ export const ChatList = ({ onSelectConversation, selectedConversation, chats = [
 
                       <div className="flex items-center justify-between gap-2 mt-0.5">
                         <p className={cn(
-                          "truncate text-xs min-w-0 flex-1",
+                          "truncate text-[13px] min-w-0 flex-1",
                           chat.unreadCount > 0 ? "text-foreground font-medium" : "text-muted-foreground"
                         )}>
                           {chat.isConnectionOnly ? (
@@ -192,9 +183,9 @@ export const ChatList = ({ onSelectConversation, selectedConversation, chats = [
                           )}
                         </p>
                         {chat.unreadCount > 0 && (
-                          <Badge className="h-4 min-w-[16px] p-0 flex items-center justify-center text-[10px] bg-primary text-primary-foreground hover:bg-primary shrink-0">
+                          <span className="h-5 min-w-[20px] px-1.5 rounded-full inline-flex items-center justify-center text-[11px] font-bold bg-vermilion text-white shrink-0">
                             {chat.unreadCount}
-                          </Badge>
+                          </span>
                         )}
                       </div>
                     </div>
