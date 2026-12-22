@@ -28,7 +28,7 @@ import { useProfile } from "@/context/ProfileContext";
 import { AxiosError } from "axios";
 import { BRANCHES } from "@/constants/branches";
 import BatchYearSelect from "@/components/BatchYearSelect";
-import { getInviteToken, clearInviteToken } from "@/lib/qrInvite";
+import { captureInviteFromUrl, clearInviteToken } from "@/lib/qrInvite";
 
 interface VerificationStatus {
   verified_alumni: boolean;
@@ -85,7 +85,7 @@ const VerifyAlumni = () => {
     if (isAuthLoading || !accessToken || !user) return;
     if (user.role !== "alumni" || user.verified_alumni) return;
 
-    const inviteToken = getInviteToken();
+    const inviteToken = captureInviteFromUrl();
     if (!inviteToken) return;
 
     qrAttemptedRef.current = true;
