@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  KeyRound,
   Loader2,
   Lock,
   ShieldCheck,
@@ -107,68 +106,48 @@ const ChangePassword = () => {
   };
 
   const inputClass = (hasError: boolean) =>
-    cn(
-      "pl-10 pr-10 h-11 bg-background border-input text-foreground placeholder:text-muted-foreground focus-visible:ring-primary focus-visible:border-primary",
-      hasError && "border-destructive focus-visible:ring-destructive"
-    );
+    cn("pl-10 pr-10", hasError && "ring-1 ring-destructive");
 
   return (
-    <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 text-foreground pb-12 md:pb-16">
-      <div className="max-w-3xl mx-auto space-y-6">
-        {/* Back Button */}
+    <div className="animate-in fade-in duration-300 text-foreground pb-12 md:pb-16">
+      <div className="max-w-[420px] space-y-5">
         <Button
           type="button"
           variant="ghost"
           onClick={() => navigate("/dashboard/profile")}
-          className="h-8 -ml-3 px-3 text-label-sm text-muted-foreground hover:text-primary hover:bg-primary/5"
+          className="h-8 -ml-3 px-3 text-[13px] text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4 mr-1.5" />
           Back to Profile
         </Button>
 
-        {/* Page Header */}
         <div>
-          <h1 className="text-headline-lg-mobile md:text-headline-xl text-primary">
+          <h1 className="dash-h1">
             {hasPassword ? "Reset Password" : "Set Password"}
           </h1>
-          <p className="text-body-md text-muted-foreground mt-1">
-            {hasPassword ? "Update your password to keep your alumni portal account secure." : "Choose a strong password to secure your account."}
+          <p className="dash-sub">
+            {hasPassword ? "Enter your current password and choose a strong new one." : "Choose a strong password to secure your account."}
           </p>
         </div>
 
-        {/* Main Card */}
-        <div className="rounded-card border border-border bg-card shadow-card p-6 md:p-8 space-y-6">
-          <div className="flex items-center gap-4 pb-5 border-b border-border">
-            <div className="h-11 w-11 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <KeyRound className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-headline-md text-foreground">
-                {hasPassword ? "Change Your Password" : "Set Your Password"}
-              </h2>
-              <p className="text-body-sm text-muted-foreground mt-0.5">
-                {hasPassword ? "Enter your current password and choose a strong new one." : "Choose a strong password to secure your account."}
-              </p>
-            </div>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-6">
+        <div>
+          <form onSubmit={handleSubmit} className="space-y-5">
             {/* Current Password */}
             {hasPassword && (
-              <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="currentPassword" className="text-foreground">
+              <div>
+              <div className="mb-1.5 flex items-center justify-between">
+                <Label htmlFor="currentPassword" className="field-label !mb-0">
                   Current Password
                 </Label>
                 <Link
                   to="/forgot-password"
-                  className="text-label-sm text-primary hover:underline"
+                  className="text-[12px] text-muted-foreground hover:underline"
                 >
                   Forgot current password?
                 </Link>
               </div>
               <div className="relative">
-                <Lock className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground pointer-events-none" />
+                <Lock className="absolute left-3.5 top-[14px] h-4 w-4 text-muted-foreground pointer-events-none" />
                 <Input
                   id="currentPassword"
                   type={showCurrent ? "text" : "password"}
@@ -183,7 +162,7 @@ const ChangePassword = () => {
                 <button
                   type="button"
                   onClick={() => setShowCurrent(!showCurrent)}
-                  className="absolute right-3 top-3 text-muted-foreground hover:text-foreground p-0.5 rounded transition-colors"
+                  className="absolute right-3 top-[13px] rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground"
                   aria-label={
                     showCurrent ? "Hide current password" : "Show current password"
                   }
@@ -196,7 +175,7 @@ const ChangePassword = () => {
                 </button>
               </div>
               {errors.currentPassword && (
-                <p className="text-body-sm text-destructive mt-1">
+                <p className="field-hint text-destructive">
                   {errors.currentPassword}
                 </p>
               )}
@@ -204,12 +183,12 @@ const ChangePassword = () => {
             )}
 
             {/* New Password */}
-            <div className="space-y-2">
-              <Label htmlFor="newPassword" className="text-foreground">
+            <div>
+              <Label htmlFor="newPassword" className="field-label">
                 New Password
               </Label>
               <div className="relative">
-                <Lock className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground pointer-events-none" />
+                <Lock className="absolute left-3.5 top-[14px] h-4 w-4 text-muted-foreground pointer-events-none" />
                 <Input
                   id="newPassword"
                   type={showNew ? "text" : "password"}
@@ -221,7 +200,7 @@ const ChangePassword = () => {
                 <button
                   type="button"
                   onClick={() => setShowNew(!showNew)}
-                  className="absolute right-3 top-3 text-muted-foreground hover:text-foreground p-0.5 rounded transition-colors"
+                  className="absolute right-3 top-[13px] rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground"
                   aria-label={
                     showNew ? "Hide new password" : "Show new password"
                   }
@@ -234,19 +213,19 @@ const ChangePassword = () => {
                 </button>
               </div>
               {errors.newPassword && (
-                <p className="text-body-sm text-destructive mt-1">
+                <p className="field-hint text-destructive">
                   {errors.newPassword}
                 </p>
               )}
             </div>
 
             {/* Confirm New Password */}
-            <div className="space-y-2">
-              <Label htmlFor="confirmPassword" className="text-foreground">
+            <div>
+              <Label htmlFor="confirmPassword" className="field-label">
                 Confirm New Password
               </Label>
               <div className="relative">
-                <Lock className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground pointer-events-none" />
+                <Lock className="absolute left-3.5 top-[14px] h-4 w-4 text-muted-foreground pointer-events-none" />
                 <Input
                   id="confirmPassword"
                   type={showConfirm ? "text" : "password"}
@@ -260,7 +239,7 @@ const ChangePassword = () => {
                 <button
                   type="button"
                   onClick={() => setShowConfirm(!showConfirm)}
-                  className="absolute right-3 top-3 text-muted-foreground hover:text-foreground p-0.5 rounded transition-colors"
+                  className="absolute right-3 top-[13px] rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground"
                   aria-label={
                     showConfirm
                       ? "Hide confirm password"
@@ -275,16 +254,16 @@ const ChangePassword = () => {
                 </button>
               </div>
               {errors.confirmPassword && (
-                <p className="text-body-sm text-destructive mt-1">
+                <p className="field-hint text-destructive">
                   {errors.confirmPassword}
                 </p>
               )}
             </div>
 
             {/* Requirements Box */}
-            <div className="rounded-lg border border-border bg-surface-low p-4 text-body-sm text-muted-foreground space-y-2">
+            <div className="border-t border-[var(--g-hair)] pt-5 text-[12.5px] text-muted-foreground space-y-2">
               <div className="flex items-center gap-2 font-medium text-foreground">
-                <ShieldCheck className="h-4 w-4 text-primary" />
+                <ShieldCheck className="h-4 w-4 text-muted-foreground" />
                 <span>Password Requirements</span>
               </div>
               <ul className="space-y-1.5 pl-6 list-disc">
@@ -297,19 +276,19 @@ const ChangePassword = () => {
             </div>
 
             {/* Actions */}
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
+            <div className="flex flex-col-reverse gap-3 border-t border-[var(--g-hair)] pt-5 md:flex-row md:justify-end">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => navigate("/dashboard/profile")}
-                className="border-border bg-card text-foreground hover:bg-accent hover:text-accent-foreground"
+                className="btn-gl"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 disabled={isLoading}
-                className="bg-primary hover:bg-primary-hover text-primary-foreground font-semibold px-6"
+                className="btn-ink px-6"
               >
                 {isLoading ? (
                   <>

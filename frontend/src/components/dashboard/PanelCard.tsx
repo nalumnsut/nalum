@@ -15,9 +15,9 @@ interface PanelCardProps {
   children: ReactNode;
 }
 
-// The shell every dashboard module shares: white card, 16px radius, slate
-// hairline, ambient lift, and a divided header/body/footer. Keeping it in one
-// place is what makes the three home panels read as one system.
+// The shell every Home rail module shares. Graphite keeps it flat: no card,
+// no shadow — a heading, the rows, and an optional footer link, sitting
+// straight on the white page sheet.
 export const PanelCard = ({
   title,
   subtitle,
@@ -29,13 +29,13 @@ export const PanelCard = ({
 }: PanelCardProps) => (
   <section
     className={cn(
-      "flex flex-col overflow-hidden rounded-card border border-border bg-card shadow-card",
+      "flex flex-col",
       className
     )}
   >
-    <header className="flex items-baseline justify-between gap-4 border-b border-border px-4 py-3">
+    <header className="flex items-baseline justify-between gap-4 pb-3">
       <div className="min-w-0">
-        <h2 className="text-headline-md text-foreground">{title}</h2>
+        <h2 className="dash-h2">{title}</h2>
         {subtitle && (
           <p className="text-body-sm text-muted-foreground">{subtitle}</p>
         )}
@@ -43,10 +43,10 @@ export const PanelCard = ({
       {action}
     </header>
 
-    <div className={cn("flex-1 px-4 py-3", bodyClassName)}>{children}</div>
+    <div className={cn("flex-1", bodyClassName)}>{children}</div>
 
     {footer && (
-      <div className="border-t border-border px-4 py-2.5 text-center">
+      <div className="pt-3">
         {footer}
       </div>
     )}

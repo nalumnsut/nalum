@@ -1,7 +1,9 @@
+import Glyph from "@/components/dashboard/Glyph";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { Search, Loader2, Users, FileText, Calendar, CornerDownLeft, LucideIcon } from "lucide-react";
+import { Search, Loader2, CornerDownLeft, History, X } from "lucide-react";
+import CenterSheet, { Kbd } from "@/components/dashboard/CenterSheet";
+import type { GlyphName } from "@/components/dashboard/Glyph";
 import { cn } from "@/lib/utils";
 import UserAvatar from "@/components/UserAvatar";
 import { searchUsers, searchPosts, searchEvents } from "@/lib/api";
@@ -16,12 +18,27 @@ type Category = "all" | "people" | "posts" | "events";
 
 const RESULT_LIMIT = 5;
 const EMPTY_RESULTS = { users: [] as any[], posts: [] as any[], events: [] as any[] };
-const CATEGORY_OPTIONS: { id: Category; label: string; icon?: LucideIcon }[] = [
+const CATEGORY_OPTIONS: { id: Category; label: string }[] = [
   { id: "all", label: "All" },
-  { id: "people", label: "People", icon: Users },
-  { id: "posts", label: "Posts", icon: FileText },
-  { id: "events", label: "Events", icon: Calendar },
+  { id: "people", label: "People" },
+  { id: "posts", label: "Posts" },
+  { id: "events", label: "Events" },
 ];
+const JUMP_TO: { label: string; href: string; glyph: GlyphName }[] = [
+  { label: "Network", href: "/dashboard/alumni", glyph: "network" },
+  { label: "Events", href: "/dashboard/events", glyph: "events" },
+  { label: "Posts", href: "/dashboard/posts", glyph: "posts" },
+  { label: "Messages", href: "/dashboard/chat", glyph: "messages" },
+];
+const RECENT_KEY = "nalum-recent-searches";
+const readRecent = (): string[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, 5) : [];
+  } catch {
+    return [];
+  }
+};
 
 const GlobalSearchModal = ({ open, onOpenChange }: GlobalSearchModalProps) => {
   const navigate = useNavigate();
@@ -34,6 +51,19 @@ const GlobalSearchModal = ({ open, onOpenChange }: GlobalSearchModalProps) => {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const currentQueryRef = useRef("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const [recent, setRecent] = useState<string[]>(readRecent);
+
+  const remember = (term: string) => {
+    const t = term.trim();
+    if (!t) return;
+    const next = [t, ...readRecent().filter((x) => x.toLowerCase() !== t.toLowerCase())].slice(0, 5);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+    setRecent(next);
+  };
+  const clearRecent = () => {
+    localStorage.removeItem(RECENT_KEY);
+    setRecent([]);
+  };
 
   useEffect(() => {
     if (open) {
@@ -74,6 +104,14 @@ const GlobalSearchModal = ({ open, onOpenChange }: GlobalSearchModalProps) => {
     }
   };
 
+  const runQuery = (value: string) => {
+    setQuery(value);
+    currentQueryRef.current = value;
+    setHighlighted(0);
+    runSearch(value, activeCategory);
+    inputRef.current?.focus();
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setQuery(value);
@@ -107,12 +145,13 @@ const GlobalSearchModal = ({ open, onOpenChange }: GlobalSearchModalProps) => {
     () => [
       ...people.map((r) => ({ id: r._id, href: `/dashboard/alumni/${r.user._id}` })),
       ...posts.map((p) => ({ id: p._id, href: `/dashboard/posts/${p._id}` })),
-      ...events.map((e) => ({ id: e._id, href: `/dashboard/events?highlight=${e._id}` })),
+      ...events.map((e) => ({ id: e._id, href: `/dashboard/events/${e._id}` })),
     ],
     [people, posts, events]
   );
 
   const goTo = (href: string) => {
+    remember(currentQueryRef.current);
     onOpenChange(false);
     navigate(href);
   };
@@ -144,205 +183,226 @@ const GlobalSearchModal = ({ open, onOpenChange }: GlobalSearchModalProps) => {
   cursor += posts.length;
   const eventsStart = cursor;
 
+  const showFooter = hasQuery && hasResults;
+
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
-      <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay
-          className="fixed inset-0 z-50 bg-slate-950/15 backdrop-blur-[3px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
+    <CenterSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Quick search"
+      description="Search across alumni profiles, posts, and events. Use the arrow keys to navigate and Enter to open."
+      onOpenAutoFocus={(e) => {
+        e.preventDefault();
+        inputRef.current?.focus();
+      }}
+    >
+      {/* Input: the header of the sheet */}
+      <div className="flex shrink-0 items-center gap-3 px-5 pt-4">
+        <Search className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={2.2} />
+        <input
+          ref={inputRef}
+          type="text"
+          value={query}
+          onChange={handleChange}
+          onKeyDown={handleKeyDown}
+          placeholder="Search people, posts and events"
+          className="ui-field-plain h-11 min-w-0 flex-1 border-0 bg-transparent text-[17px] font-semibold text-foreground outline-none placeholder:font-medium placeholder:text-[var(--g-placeholder)]"
         />
-        <DialogPrimitive.Content
-          onOpenAutoFocus={(e) => {
-            e.preventDefault();
-            inputRef.current?.focus();
-          }}
-          className={cn(
-            "fixed left-1/2 top-[14vh] z-50 flex max-h-[calc(86vh-2rem)] w-[calc(100vw-2rem)] max-w-xl -translate-x-1/2 flex-col",
-            "overflow-hidden rounded-2xl border border-white/70",
-            "bg-white/70 backdrop-blur-2xl backdrop-saturate-150",
-            "shadow-overlay ring-1 ring-black/5",
-            "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
-            "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
-            "data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-2 duration-150"
-          )}
-        >
-          <DialogPrimitive.Title className="sr-only">Quick search</DialogPrimitive.Title>
-          <DialogPrimitive.Description className="sr-only">
-            Search across alumni profiles, posts, and events. Use the arrow keys to navigate and Enter to open.
-          </DialogPrimitive.Description>
+        {isSearching ? (
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />
+        ) : query ? (
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              currentQueryRef.current = "";
+              setResults(EMPTY_RESULTS);
+              inputRef.current?.focus();
+            }}
+            className="btn-gl btn-icon !h-7 !w-7 shrink-0"
+            aria-label="Clear search"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        ) : (
+          <span className="hidden sm:inline-flex"><Kbd>Esc</Kbd></span>
+        )}
+      </div>
 
-          {/* Input */}
-          <div className="flex shrink-0 items-center gap-3 px-4 h-14">
-            <Search className="h-5 w-5 text-slate-500 shrink-0" />
-            <input
-              ref={inputRef}
-              type="text"
-              value={query}
-              onChange={handleChange}
-              onKeyDown={handleKeyDown}
-              placeholder="Search alumni, posts, or events…"
-              className="flex-1 min-w-0 bg-transparent border-0 outline-none text-base text-slate-900 placeholder:text-slate-500"
-            />
-            {isSearching && <Loader2 className="h-4 w-4 animate-spin text-primary shrink-0" />}
+      {/* Scope */}
+      <div className="shrink-0 px-5 pb-3 pt-2">
+        <div className="segmented" role="tablist" aria-label="Search in">
+          {CATEGORY_OPTIONS.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={activeCategory === id}
+              onClick={() => setActiveCategory(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto border-t border-[var(--g-hair)] px-2 py-2">
+        {!hasQuery ? (
+          <>
+            {recent.length > 0 && (
+              <section className="pb-2">
+                <div className="flex items-center justify-between px-3 pb-1 pt-1">
+                  <span className="dash-label">Recent</span>
+                  <button
+                    type="button"
+                    onClick={clearRecent}
+                    className="text-[12px] font-semibold text-muted-foreground hover:text-foreground"
+                  >
+                    Clear
+                  </button>
+                </div>
+                {recent.map((term) => (
+                  <button
+                    key={term}
+                    type="button"
+                    onClick={() => runQuery(term)}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-[14px] font-medium text-foreground transition-colors hover:bg-[var(--g-soft)]"
+                  >
+                    <History className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <span className="truncate">{term}</span>
+                  </button>
+                ))}
+              </section>
+            )}
+            <section>
+              <div className="px-3 pb-1 pt-1"><span className="dash-label">Jump to</span></div>
+              <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
+                {JUMP_TO.map((j) => (
+                  <button
+                    key={j.href}
+                    type="button"
+                    onClick={() => goTo(j.href)}
+                    className="flex flex-col items-start gap-2 rounded-2xl px-3 py-3 text-left transition-colors hover:bg-[var(--g-soft)]"
+                  >
+                    <Glyph name={j.glyph} size={24} />
+                    <span className="text-[13.5px] font-bold text-foreground">{j.label}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          </>
+        ) : !hasResults && !isSearching ? (
+          <div className="flex flex-col items-center px-6 py-10 text-center">
+            <Search className="h-6 w-6 text-muted-foreground" />
+            <p className="mt-3 text-[14px] font-bold text-foreground">No matches for “{query.trim()}”</p>
+            <p className="mt-1 text-[12.5px] text-muted-foreground">Try a name, a company, a batch year or a topic.</p>
           </div>
-
-          {/* Category picker — single select, "All" by default */}
-          <div className="flex shrink-0 items-center gap-1.5 px-4 pb-2.5">
-            {CATEGORY_OPTIONS.map(({ id, label, icon: Icon }) => {
-              const isActive = activeCategory === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setActiveCategory(id)}
-                  aria-current={isActive}
-                  className={cn(
-                    "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
-                    isActive
-                      ? "border-primary/30 bg-primary/10 text-primary"
-                      : "border-slate-900/10 text-slate-500 hover:border-slate-900/20 hover:text-slate-700"
-                  )}
+        ) : (
+          <>
+            <ResultSection label="People" count={people.length}>
+              {people.map((result, i) => (
+                <ResultRow
+                  key={result._id}
+                  active={highlighted === peopleStart + i}
+                  onHover={() => setHighlighted(peopleStart + i)}
+                  onSelect={() => goTo(`/dashboard/alumni/${result.user._id}`)}
                 >
-                  {Icon && <Icon className="h-3 w-3" />}
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Results — the only region that scrolls; input, category picker,
-              and the footer hint below stay pinned in view. */}
-          {hasQuery && (
-            <div className="min-h-0 flex-1 overflow-y-auto border-t border-black/5">
-              {!hasResults && !isSearching && (
-                <p className="px-4 py-8 text-center text-sm text-slate-500">
-                  No results for "{query}"
-                </p>
-              )}
-
-              <ResultSection icon={Users} label="People" count={people.length} hasDivider={false}>
-                {people.map((result, i) => (
-                  <ResultRow
-                    key={result._id}
-                    active={highlighted === peopleStart + i}
-                    onHover={() => setHighlighted(peopleStart + i)}
-                    onSelect={() => goTo(`/dashboard/alumni/${result.user._id}`)}
-                  >
-                    <UserAvatar src={result.profile_picture} name={result.user.name} className="h-8 w-8 shrink-0" />
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-sm font-medium text-slate-900 truncate">{result.user.name}</span>
-                      <span className="text-xs text-slate-500 truncate">
-                        {result.batch} • {result.branch}
-                      </span>
-                    </div>
-                  </ResultRow>
-                ))}
-              </ResultSection>
-
-              <ResultSection icon={FileText} label="Posts" count={posts.length} hasDivider={people.length > 0}>
-                {posts.map((post: any, i) => (
-                  <ResultRow
-                    key={post._id}
-                    active={highlighted === postsStart + i}
-                    onHover={() => setHighlighted(postsStart + i)}
-                    onSelect={() => goTo(`/dashboard/posts/${post._id}`)}
-                  >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-900/5">
-                      <FileText className="h-4 w-4 text-slate-500" />
+                  <UserAvatar src={result.profile_picture} name={result.user.name} className="!h-10 !w-10 !text-[13px] shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <Highlight text={result.user.name} query={query} className="block truncate text-[14px] font-bold text-foreground" />
+                    <span className="block truncate text-[12.5px] text-muted-foreground">
+                      {[result.branch, result.batch].filter(Boolean).join(" · ") || "Member"}
                     </span>
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-sm font-medium text-slate-900 truncate">{post.title}</span>
-                      <span className="text-xs text-slate-500 truncate">by {post.userId?.name}</span>
-                    </div>
-                  </ResultRow>
-                ))}
-              </ResultSection>
+                  </div>
+                  {result.user.role && <span className="tag shrink-0 capitalize">{result.user.role}</span>}
+                </ResultRow>
+              ))}
+            </ResultSection>
 
-              <ResultSection
-                icon={Calendar}
-                label="Events"
-                count={events.length}
-                hasDivider={people.length > 0 || posts.length > 0}
-              >
-                {events.map((event: any, i) => (
+            <ResultSection label="Posts" count={posts.length}>
+              {posts.map((post: any, i) => (
+                <ResultRow
+                  key={post._id}
+                  active={highlighted === postsStart + i}
+                  onHover={() => setHighlighted(postsStart + i)}
+                  onSelect={() => goTo(`/dashboard/posts/${post._id}`)}
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--g-tonal)]">
+                    <Glyph name="posts" size={20} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <Highlight text={post.title} query={query} className="block truncate text-[14px] font-bold text-foreground" />
+                    <span className="block truncate text-[12.5px] text-muted-foreground">
+                      {post.userId?.name ? `by ${post.userId.name}` : "Post"}
+                    </span>
+                  </div>
+                </ResultRow>
+              ))}
+            </ResultSection>
+
+            <ResultSection label="Events" count={events.length}>
+              {events.map((event: any, i) => {
+                const d = new Date(event.event_date);
+                const valid = !Number.isNaN(d.getTime());
+                return (
                   <ResultRow
                     key={event._id}
                     active={highlighted === eventsStart + i}
                     onHover={() => setHighlighted(eventsStart + i)}
-                    onSelect={() => goTo(`/dashboard/events?highlight=${event._id}`)}
+                    onSelect={() => goTo(`/dashboard/events/${event._id}`)}
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-900/5">
-                      <Calendar className="h-4 w-4 text-slate-500" />
+                    <span className="tile-gl flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-xl leading-none">
+                      <span className="text-[9px] font-bold uppercase tracking-wide opacity-70">
+                        {valid ? d.toLocaleDateString("en-GB", { month: "short" }) : "—"}
+                      </span>
+                      <span className="mt-0.5 text-[15px] font-extrabold">{valid ? d.getDate() : ""}</span>
                     </span>
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-sm font-medium text-slate-900 truncate">{event.title}</span>
-                      <span className="text-xs text-slate-500 truncate">
-                        {new Date(event.event_date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
-                        {event.location ? ` • ${event.location}` : ""}
+                    <div className="min-w-0 flex-1">
+                      <Highlight text={event.title} query={query} className="block truncate text-[14px] font-bold text-foreground" />
+                      <span className="block truncate text-[12.5px] text-muted-foreground">
+                        {event.location || "Event"}
                       </span>
                     </div>
                   </ResultRow>
-                ))}
-              </ResultSection>
-            </div>
-          )}
+                );
+              })}
+            </ResultSection>
+          </>
+        )}
+      </div>
 
-          {/* Footer hint — only once there's something to act on */}
-          {hasQuery && hasResults && (
-            <div className="flex shrink-0 items-center gap-1.5 px-4 py-2 border-t border-black/5 text-[11px] text-slate-500">
-              <CornerDownLeft className="h-3 w-3" />
-              to open
-              {(activeCategory === "all" || activeCategory === "people") && (
-                <>
-                  <Users className="h-3 w-3 ml-2" />
-                  {people.length}
-                </>
-              )}
-              {(activeCategory === "all" || activeCategory === "posts") && (
-                <>
-                  <FileText className="h-3 w-3 ml-1.5" />
-                  {posts.length}
-                </>
-              )}
-              {(activeCategory === "all" || activeCategory === "events") && (
-                <>
-                  <Calendar className="h-3 w-3 ml-1.5" />
-                  {events.length}
-                </>
-              )}
-            </div>
-          )}
-        </DialogPrimitive.Content>
-      </DialogPrimitive.Portal>
-    </DialogPrimitive.Root>
+      {showFooter && (
+        <div className="hidden shrink-0 items-center gap-4 border-t border-[var(--g-hair)] px-5 py-2.5 text-[11.5px] text-muted-foreground sm:flex">
+          <span className="flex items-center gap-1.5"><Kbd>↑</Kbd><Kbd>↓</Kbd> move</span>
+          <span className="flex items-center gap-1.5"><Kbd><CornerDownLeft className="h-3 w-3" /></Kbd> open</span>
+          <span className="flex items-center gap-1.5"><Kbd>Esc</Kbd> close</span>
+        </div>
+      )}
+    </CenterSheet>
   );
 };
 
-// A section only renders once it has rows — the icon + label pairing and the
-// hairline above it are the "separation," kept deliberately understated
-// (no color blocks) so three categories read as one continuous list.
-function ResultSection({
-  icon: Icon,
-  label,
-  count,
-  hasDivider,
-  children,
-}: {
-  icon: LucideIcon;
-  label: string;
-  count: number;
-  hasDivider: boolean;
-  children: React.ReactNode;
-}) {
-  if (count === 0) return null;
-
+// Bold the part of a result that matches what was typed.
+function Highlight({ text = "", query, className }: { text?: string; query: string; className?: string }) {
+  const q = query.trim();
+  const i = q ? text.toLowerCase().indexOf(q.toLowerCase()) : -1;
+  if (i < 0) return <span className={className}>{text}</span>;
   return (
-    <div className={cn("py-1.5", hasDivider && "border-t border-black/5")}>
-      <div className="flex items-center gap-1.5 px-4 pb-1">
-        <Icon className="h-3 w-3 text-slate-400" />
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</span>
-      </div>
+    <span className={className}>
+      {text.slice(0, i)}
+      <mark className="rounded-[4px] bg-primary-subtle px-0.5 text-inherit">{text.slice(i, i + q.length)}</mark>
+      {text.slice(i + q.length)}
+    </span>
+  );
+}
+
+function ResultSection({ label, count, children }: { label: string; count: number; children: React.ReactNode }) {
+  if (count === 0) return null;
+  return (
+    <section className="pb-1.5">
+      <div className="px-3 pb-1 pt-2"><span className="dash-label">{label}</span></div>
       {children}
-    </div>
+    </section>
   );
 }
 
@@ -363,11 +423,15 @@ function ResultRow({
       onMouseEnter={onHover}
       onClick={onSelect}
       className={cn(
-        "flex w-full items-center gap-3 px-4 py-2 text-left transition-colors",
-        active ? "bg-primary/10" : "hover:bg-black/5"
+        "group flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left transition-colors",
+        active ? "bg-[var(--g-soft)]" : "hover:bg-[var(--g-soft)]",
       )}
     >
       {children}
+      <CornerDownLeft
+        className={cn("h-3.5 w-3.5 shrink-0 text-muted-foreground transition-opacity", active ? "opacity-100" : "opacity-0")}
+        aria-hidden="true"
+      />
     </button>
   );
 }

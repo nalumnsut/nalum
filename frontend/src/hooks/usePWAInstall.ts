@@ -1,11 +1,19 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useSyncExternalStore } from "react";
+import {
+  getDeferredPrompt,
+  isIOSSafari,
+  isStandalone as detectStandalone,
+  promptInstall,
+  subscribeToInstallState,
+  wasInstalledThisSession,
+} from "@/lib/pwa";
 
 const STORAGE_KEY = "pwa_prompt_last_seen";
 const COOLDOWN_DAYS = 30;
 
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+interface UsePWAInstallOptions {
+  /** Skip the "dismissed recently" check, e.g. on the /install page. */
+  ignoreCooldown?: boolean;
 }
 
 interface UsePWAInstallReturn {
@@ -13,116 +21,67 @@ interface UsePWAInstallReturn {
   isStandalone: boolean;
   isIOS: boolean;
   isWithinCooldown: boolean;
+  installed: boolean;
   triggerInstall: () => Promise<boolean>;
   dismiss: () => void;
 }
 
-// Module-level store so beforeinstallprompt fired on /signup or /login is not lost
-// before DashboardLayout mounts PWAInstallPrompt.
-let globalDeferredPrompt: BeforeInstallPromptEvent | null = null;
-const subscribers = new Set<(prompt: BeforeInstallPromptEvent | null) => void>();
-
-function notifySubscribers() {
-  subscribers.forEach((cb) => cb(globalDeferredPrompt));
-}
-
-if (typeof window !== "undefined") {
-  window.addEventListener("beforeinstallprompt", (e: Event) => {
-    e.preventDefault();
-    globalDeferredPrompt = e as BeforeInstallPromptEvent;
-    notifySubscribers();
-  });
-
-  window.addEventListener("appinstalled", () => {
-    globalDeferredPrompt = null;
-    notifySubscribers();
-  });
-}
-
-function checkIsStandalone(): boolean {
-  if (typeof window === "undefined") return false;
-  return (
-    window.matchMedia("(display-mode: standalone)").matches ||
-    (window.navigator as Navigator & { standalone?: boolean }).standalone === true
-  );
-}
-
-function checkIsIOS(): boolean {
-  if (typeof window === "undefined" || typeof navigator === "undefined") return false;
-  return (
-    /iPad|iPhone|iPod/.test(navigator.userAgent) &&
-    !(window as Window & { MSStream?: unknown }).MSStream
-  );
-}
-
-function checkWithinCooldown(): boolean {
-  if (typeof window === "undefined") return false;
+const readLastSeen = (): number | null => {
   try {
     const last = localStorage.getItem(STORAGE_KEY);
-    if (!last) return false;
-    const diff = Date.now() - parseInt(last, 10);
-    return diff < COOLDOWN_DAYS * 24 * 60 * 60 * 1000;
+    return last ? parseInt(last, 10) : null;
   } catch {
-    return false;
+    return null;
   }
-}
+};
 
-export const usePWAInstall = (): UsePWAInstallReturn => {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(
-    () => globalDeferredPrompt
-  );
-  const [dismissed, setDismissed] = useState<boolean>(() => checkWithinCooldown());
+const markSeen = () => {
+  try {
+    localStorage.setItem(STORAGE_KEY, String(Date.now()));
+  } catch {
+    // Storage can be unavailable (private mode); the prompt just shows again.
+  }
+};
 
-  const isStandalone = checkIsStandalone();
-  const isIOS = checkIsIOS();
+const isWithinCooldown = (): boolean => {
+  const last = readLastSeen();
+  if (!last) return false;
+  return Date.now() - last < COOLDOWN_DAYS * 24 * 60 * 60 * 1000;
+};
+
+export const usePWAInstall = ({ ignoreCooldown = false }: UsePWAInstallOptions = {}): UsePWAInstallReturn => {
+  const deferredPrompt = useSyncExternalStore(subscribeToInstallState, getDeferredPrompt);
+  const installed = useSyncExternalStore(subscribeToInstallState, wasInstalledThisSession);
+  const [dismissed, setDismissed] = useState(() => !ignoreCooldown && isWithinCooldown());
+  const [isStandalone, setIsStandalone] = useState(detectStandalone);
 
   useEffect(() => {
-    const handleUpdate = (prompt: BeforeInstallPromptEvent | null) => {
-      setDeferredPrompt(prompt);
-    };
-    subscribers.add(handleUpdate);
-    // Sync in case prompt arrived between render and effect
-    setDeferredPrompt(globalDeferredPrompt);
-
-    return () => {
-      subscribers.delete(handleUpdate);
-    };
+    const query = window.matchMedia("(display-mode: standalone)");
+    const update = () => setIsStandalone(detectStandalone());
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
   }, []);
 
-  const triggerInstall = useCallback(async (): Promise<boolean> => {
-    const promptEvent = deferredPrompt ?? globalDeferredPrompt;
-    if (!promptEvent) return false;
+  const canPrompt = !!deferredPrompt && !isStandalone && !dismissed;
+  const isIOS = isIOSSafari();
 
-    await promptEvent.prompt();
-    const { outcome } = await promptEvent.userChoice;
-    globalDeferredPrompt = null;
-    setDeferredPrompt(null);
-    notifySubscribers();
-    try {
-      localStorage.setItem(STORAGE_KEY, String(Date.now()));
-    } catch {
-      // Ignore storage errors
-    }
-    setDismissed(true);
-    return outcome === "accepted";
-  }, [deferredPrompt]);
+  const triggerInstall = useCallback(async (): Promise<boolean> => {
+    const accepted = await promptInstall();
+    markSeen();
+    return accepted;
+  }, []);
 
   const dismiss = useCallback(() => {
     setDismissed(true);
-    try {
-      localStorage.setItem(STORAGE_KEY, String(Date.now()));
-    } catch {
-      // Ignore storage errors
-    }
+    markSeen();
   }, []);
-
-  const canPrompt = !isStandalone && !dismissed && deferredPrompt !== null;
 
   return {
     canPrompt,
     isStandalone,
     isIOS,
     isWithinCooldown: dismissed,
+    installed,
     triggerInstall,
     dismiss,
   };

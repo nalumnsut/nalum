@@ -28,9 +28,9 @@ const GeneralInfoForm: React.FC<GeneralInfoFormProps> = ({
   setCampus,
 }) => {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2">
       <div>
-        <Label htmlFor="batch">Batch (Year of Entry)</Label>
+        <Label className="field-label" htmlFor="batch">Batch (Year of Entry)</Label>
         <BatchYearSelect
           id="batch"
           value={batch}
@@ -40,9 +40,9 @@ const GeneralInfoForm: React.FC<GeneralInfoFormProps> = ({
         />
       </div>
       <div>
-        <Label htmlFor="branch">Branch</Label>
+        <Label className="field-label" htmlFor="branch">Branch</Label>
         <Select onValueChange={setBranch} value={branch}>
-          <SelectTrigger id="branch" className="bg-white/80 text-black">
+          <SelectTrigger id="branch">
             <SelectValue placeholder="Select your branch" />
           </SelectTrigger>
           <SelectContent>
@@ -55,9 +55,9 @@ const GeneralInfoForm: React.FC<GeneralInfoFormProps> = ({
         </Select>
       </div>
       <div>
-        <Label htmlFor="campus">Campus</Label>
+        <Label className="field-label" htmlFor="campus">Campus</Label>
         <Select onValueChange={setCampus} value={campus}>
-          <SelectTrigger id="campus" className="bg-white/80 text-black">
+          <SelectTrigger id="campus">
             <SelectValue placeholder="Select your campus" />
           </SelectTrigger>
           <SelectContent>

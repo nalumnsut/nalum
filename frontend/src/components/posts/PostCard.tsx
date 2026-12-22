@@ -29,7 +29,6 @@ import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { useTrackPostView } from "@/hooks/useTrackPostView";
 import {
-  CARD_HOVER,
   CARD_TAP,
   EXIT_BLOCK,
   SPRING,
@@ -127,6 +126,7 @@ export const PostCard = ({
   const comments = post.commentCount ?? 0;
   const status: PostStatus = post.status || "pending";
   const rejected = status === "rejected";
+  const isAdminPost = post.userId?.role === "admin";
   const pinned = isPostPinned(post);
   const clickable = context === "feed";
   const visibility: PostVisibility = post.visibility || "everyone";
@@ -193,6 +193,20 @@ export const PostCard = ({
           day: "numeric",
         });
 
+  const author = post.userId;
+  const metaParts = [
+    [author?.branch, author?.batch ? `’${String(author.batch).slice(-2)}` : null]
+      .filter(Boolean)
+      .join(" "),
+    author?.current_role
+      ? author.current_company
+        ? `${author.current_role} at ${author.current_company}`
+        : author.current_role
+      : null,
+    dateLabel,
+  ].filter(Boolean);
+  const metaLine = metaParts.join(" · ");
+
   return (
     <motion.article
       ref={cardRef}
@@ -200,7 +214,6 @@ export const PostCard = ({
       role={clickable ? "link" : undefined}
       tabIndex={clickable ? 0 : undefined}
       {...blockEntrance(index)}
-      whileHover={CARD_HOVER}
       whileTap={clickable ? CARD_TAP : undefined}
       exit={context !== "feed" ? EXIT_BLOCK : undefined}
       transition={SPRING}
@@ -212,47 +225,54 @@ export const PostCard = ({
           : undefined
       }
       className={cn(
-        "rounded-card border p-5 shadow-card transition-colors sm:p-6 bg-card",
-        pinned ? "border-4 border-primary" : "border-border",
-        rejected && context !== "feed" && "bg-accent",
-        clickable && !pinned && "cursor-pointer hover:border-primary/25",
-        clickable && pinned && "cursor-pointer",
-        isHighlighted && "border-4 border-tertiary animate-blink-twice"
+        "border-b border-border py-5 transition-colors",
+        rejected && context !== "feed" && "bg-secondary/60 px-4",
+        clickable && "cursor-pointer",
+        isHighlighted && "animate-blink-twice bg-primary-subtle/40"
       )}
     >
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <UserAvatar
-            src={post.userId?.profile_picture || undefined}
-            name={post.userId?.name ?? "Unknown user"}
-            size="md"
+            src={author?.profile_picture || undefined}
+            name={author?.name ?? "Unknown user"}
+            className="!h-10 !w-10 !text-[13px]"
           />
-          <div className="min-w-0">
-            <p className="truncate text-label-md text-foreground">
-              {post.userId?.name ?? "Unknown user"}
-            </p>
-            <p className="text-body-sm text-muted-foreground">{dateLabel}</p>
-          </div>
+          <p className="min-w-0 text-[13.5px] leading-snug">
+            <span className="font-bold text-foreground">
+              {author?.name ?? "Unknown user"}
+            </span>
+            <span className="block truncate text-[12.5px] text-muted-foreground">
+              {metaLine}
+            </span>
+          </p>
         </div>
 
-        {context !== "feed" && (
-          <span
-            className={cn(
-              "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-label-sm uppercase tracking-wide",
-              statusPill.className
-            )}
-          >
-            <StatusIcon className="h-3.5 w-3.5" />
-            {statusPill.label}
-          </span>
-        )}
+        <div className="flex shrink-0 items-center gap-2">
+          {pinned && (
+            <span className="inline-flex h-6 items-center rounded-full bg-primary-subtle px-2.5 text-[12px] font-bold text-primary-subtle-foreground">
+              Pinned
+            </span>
+          )}
+          {context !== "feed" && (
+            <span
+              className={cn(
+                "inline-flex h-6 items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-bold uppercase tracking-wide",
+                statusPill.className
+              )}
+            >
+              <StatusIcon className="h-3.5 w-3.5" />
+              {statusPill.label}
+            </span>
+          )}
+        </div>
       </div>
 
-      <h3 className="mt-4 line-clamp-2 break-words text-headline-md text-foreground transition-colors hover:text-primary">
+      <h3 className="mt-3 line-clamp-2 break-words text-[16px] font-extrabold leading-snug tracking-tight text-foreground">
         {post.title}
       </h3>
 
-      <div className="mt-1.5">
+      <div className={cn("mt-1.5 max-w-[680px] text-[14px] text-muted-foreground", !isAdminPost && "line-clamp-4")}>
         <PostMarkdown content={post.content} attachments={attachmentUrls} compact />
       </div>
 
@@ -263,7 +283,7 @@ export const PostCard = ({
       )}
 
       {rejected && context !== "feed" && (
-        <div className="mt-4 rounded-lg border-l-4 border-primary bg-card p-4">
+        <div className="mt-3 rounded-[14px] bg-primary-subtle p-3.5">
           <p className="mb-1 text-label-md text-foreground">Reviewer Feedback:</p>
           <p className="text-body-sm text-muted-foreground">
             {post.rejection_reason ||
@@ -273,25 +293,24 @@ export const PostCard = ({
       )}
 
       {(post.tags || []).length > 0 && (
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-1.5">
           {post.tags!.map((tag) =>
             onTagClick ? (
               <motion.button
                 key={tag}
                 type="button"
-                whileHover={{ y: -2 }}
                 whileTap={{ scale: 0.94 }}
                 transition={SPRING}
                 onClick={(event) => {
                   event.stopPropagation();
                   onTagClick(tag);
                 }}
-                className="ap-chip transition-colors hover:bg-primary-subtle hover:text-primary-subtle-foreground"
+                className="tag transition-colors hover:bg-primary-subtle hover:text-primary-subtle-foreground"
               >
                 {tag}
               </motion.button>
             ) : (
-              <span key={tag} className="ap-chip">
+              <span key={tag} className="tag">
                 {tag}
               </span>
             )
@@ -300,7 +319,7 @@ export const PostCard = ({
       )}
 
       {context === "admin" && (
-        <div className="mt-4 flex flex-wrap items-center gap-6 border-t border-border pt-4 text-body-sm text-muted-foreground">
+        <div className="mt-3 flex flex-wrap items-center gap-5 text-[13px] text-muted-foreground">
           <div className="flex items-center gap-1.5">
             <Eye className="h-4 w-4 text-primary" />
             <span>Views:</span>
@@ -322,7 +341,7 @@ export const PostCard = ({
       )}
 
       {context === "feed" && (
-        <div className="mt-4 flex items-center gap-1 border-t border-border pt-3">
+        <div className="-ml-2.5 mt-2 flex items-center gap-1">
           <motion.button
             type="button"
             whileTap={{ scale: 0.92 }}
@@ -331,10 +350,10 @@ export const PostCard = ({
             aria-pressed={liked}
             aria-label={liked ? "Remove upvote" : "Upvote post"}
             className={cn(
-              "flex items-center gap-2 rounded-full px-3 py-2 text-label-md transition-colors",
+              "flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold transition-colors",
               liked
-                ? "bg-primary-subtle text-primary"
-                : "text-muted-foreground hover:bg-muted hover:text-primary"
+                ? "text-primary"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
             )}
           >
             <motion.span
@@ -344,7 +363,7 @@ export const PostCard = ({
               transition={SPRING_POP}
               className="flex"
             >
-              <ThumbsUp className={cn("h-4 w-4", liked && "fill-current")} />
+              <ThumbsUp className={cn("h-[15px] w-[15px]", liked && "fill-current")} />
             </motion.span>
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
@@ -367,13 +386,10 @@ export const PostCard = ({
               event.stopPropagation();
               openPost();
             }}
-            className="flex items-center gap-2 rounded-full px-3 py-2 text-label-md text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
+            className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
           >
-            <MessageSquare className="h-4 w-4" />
+            <MessageSquare className="h-[15px] w-[15px]" />
             {comments}
-            <span className="hidden sm:inline">
-              {comments === 1 ? "Comment" : "Comments"}
-            </span>
           </motion.button>
 
           <motion.button
@@ -381,16 +397,16 @@ export const PostCard = ({
             whileTap={{ scale: 0.92 }}
             transition={SPRING}
             onClick={share}
-            className="ml-auto flex items-center gap-2 rounded-full px-3 py-2 text-label-md text-muted-foreground transition-colors hover:bg-muted hover:text-primary"
+            className="ml-auto flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
           >
-            <Share2 className="h-4 w-4" />
+            <Share2 className="h-[15px] w-[15px]" />
             <span className="hidden sm:inline">Share</span>
           </motion.button>
         </div>
       )}
 
       {context === "my-posts" && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           {status === "approved" ? (
             <div className="flex items-center gap-5 text-body-sm text-muted-foreground">
               <span className="flex items-center gap-1.5">
@@ -415,20 +431,20 @@ export const PostCard = ({
               <Button
                 variant="outline"
                 onClick={openPost}
-                className="rounded-full border-primary px-5 text-label-md text-primary hover:bg-primary hover:text-primary-foreground"
+                className="btn-gl"
               >
                 View Post
               </Button>
             )}
 
             <Button
-              variant={rejected ? "outline" : "ghost"}
+              variant="ghost"
               onClick={() => navigate(`/dashboard/posts/${post._id}/edit`)}
               className={cn(
-                "gap-1.5 rounded-full text-label-md",
+                "gap-1.5 rounded-full text-[13px] font-semibold",
                 rejected
-                  ? "border-primary px-5 text-primary hover:bg-primary hover:text-primary-foreground"
-                  : "px-3 text-muted-foreground hover:text-primary"
+                  ? "btn-gl"
+                  : "px-3 text-muted-foreground hover:text-foreground"
               )}
             >
               <Pencil className="h-4 w-4" />
@@ -450,12 +466,12 @@ export const PostCard = ({
       )}
 
       {context === "admin" && (primaryAction || secondaryAction) && (
-        <div className="mt-4 border-t border-border pt-4">
+        <div className="mt-3">
           <div className="flex flex-wrap gap-2">
             {primaryAction && (
               <Button
                 onClick={() => primaryAction.onClick(post)}
-                className="bg-primary px-4 py-2 text-primary-foreground hover:bg-primary-hover"
+                className="btn-ink"
               >
                 <primaryAction.icon className="mr-1 h-4 w-4" />
                 {primaryAction.label}
@@ -465,7 +481,7 @@ export const PostCard = ({
               <Button
                 onClick={() => secondaryAction.onClick(post)}
                 variant="destructive"
-                className="px-4 py-2"
+                className="rounded-full px-4"
               >
                 <secondaryAction.icon className="mr-1 h-4 w-4" />
                 {secondaryAction.label}

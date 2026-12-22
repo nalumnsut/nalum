@@ -13,7 +13,7 @@ const VISIBLE = 3;
 
 const RowSkeleton = () => (
   <div className="flex items-center gap-3">
-    <Skeleton className="h-11 w-11 shrink-0 rounded-lg" />
+    <Skeleton className="h-12 w-11 shrink-0 rounded-[13px]" />
     <div className="flex-1 space-y-1.5">
       <Skeleton className="h-4 w-40" />
       <Skeleton className="h-3 w-24" />
@@ -28,18 +28,19 @@ const DateTile = ({ date, featured }: { date: Date; featured: boolean }) => (
     variants={{ hover: { scale: 1.06 } }}
     transition={SPRING}
     className={cn(
-      "flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg",
-      featured
-        ? "bg-primary text-primary-foreground"
-        : "border border-border bg-surface-container-high text-foreground"
+      "flex h-12 w-11 shrink-0 flex-col items-center justify-center rounded-[13px] leading-[1.1]",
+      featured ? "tile-ink" : "tile-gl"
     )}
   >
-    <span className="text-[10px] font-bold uppercase leading-none">
+    <span
+      className={cn(
+        "text-[10px] font-bold uppercase tracking-[0.08em]",
+        featured ? "opacity-70" : "text-muted-foreground"
+      )}
+    >
       {date.toLocaleDateString("en-US", { month: "short" })}
     </span>
-    <span className="text-label-md leading-tight">
-      {String(date.getDate()).padStart(2, "0")}
-    </span>
+    <span className="text-[17px] font-extrabold">{date.getDate()}</span>
   </motion.span>
 );
 
@@ -52,11 +53,11 @@ export const UpcomingEventsCard = () => {
 
   return (
     <PanelCard
-      title="Upcoming Events"
+      title="Coming up"
       action={
         <PreloadLink
           to="/dashboard/events"
-          className="shrink-0 text-label-md text-primary transition-colors hover:text-primary-hover"
+          className="shrink-0 text-label-md font-bold text-foreground underline-offset-4 hover:underline"
         >
           View all
         </PreloadLink>
@@ -100,7 +101,7 @@ export const UpcomingEventsCard = () => {
                     featured={index === 0}
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-label-md text-foreground transition-colors group-hover:text-primary">
+                    <span className="block truncate text-label-md font-bold text-foreground group-hover:underline">
                       {event.title}
                     </span>
                     <span className="block truncate text-label-sm text-muted-foreground">

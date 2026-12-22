@@ -21,12 +21,22 @@ router.post("/", async (req, res) => {
 
     // 1. VERIFY THE TOKEN WITH GOOGLE
     // This ensures no one is faking the token
-    const ticket = await client.verifyIdToken({
-      idToken: credential,
-      audience: process.env.GOOGLE_CLIENT_ID,
-    });
+    let payload;
+    try {
+      const ticket = await client.verifyIdToken({
+        idToken: credential,
+        audience: process.env.GOOGLE_CLIENT_ID,
+      });
+      payload = ticket.getPayload();
+    } catch (verifyError) {
+      console.error("Google token verification failed:", verifyError);
+      return res.status(401).json({ error: true, message: "Invalid or expired Google token" });
+    }
 
-    const payload = ticket.getPayload();
+    if (!payload || payload.email_verified === false || !payload.email) {
+      return res.status(401).json({ error: true, message: "Google account email is not verified" });
+    }
+
     // 'sub' is Google's unique permanent ID for the user
     const { email, name, sub: googleId } = payload;
 
@@ -66,8 +76,16 @@ router.post("/", async (req, res) => {
     } else {
       // IF THEY EXISTED (Account Linking!)
       // Link their Google ID to their existing local account if it's missing
+      const updates = {};
       if (!user.googleId) {
-        await User.findByIdAndUpdate(user._id, { googleId: googleId });
+        updates.googleId = googleId;
+      }
+      if (!user.email_verified) {
+        updates.email_verified = true;
+        updates.email_verified_at = new Date();
+      }
+      if (Object.keys(updates).length > 0) {
+        user = await User.findByIdAndUpdate(user._id, updates, { new: true });
       }
     }
 

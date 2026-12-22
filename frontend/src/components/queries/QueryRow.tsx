@@ -29,7 +29,7 @@ const STATUS_PILL: Record<
   viewed: {
     label: "Under Review",
     icon: Eye,
-    className: "bg-secondary text-secondary-foreground",
+    className: "bg-secondary text-muted-foreground",
   },
   responded: {
     label: "Answered",
@@ -81,12 +81,12 @@ export const QueryRow = ({ query, index = 0, onDelete }: QueryRowProps) => {
     <>
       <motion.article
         {...blockEntrance(index)}
-        className="rounded-card border border-border bg-card p-5 shadow-card sm:p-6"
+        className="dash-card p-4 sm:p-5"
       >
         <div className="mb-3 flex items-start justify-between gap-4">
           <span
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-label-sm uppercase tracking-wide",
+              "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide",
               pill.className
             )}
           >
@@ -94,7 +94,7 @@ export const QueryRow = ({ query, index = 0, onDelete }: QueryRowProps) => {
             {pill.label}
           </span>
           <div className="flex shrink-0 items-center gap-1">
-            <span className="text-body-sm text-muted-foreground">
+            <span className="text-[12px] text-muted-foreground">
               {new Date(query.createdAt).toLocaleDateString("en-US", {
                 year: "numeric",
                 month: "short",
@@ -116,8 +116,8 @@ export const QueryRow = ({ query, index = 0, onDelete }: QueryRowProps) => {
           </div>
         </div>
 
-        <h3 className="break-words text-headline-md text-foreground">{query.title}</h3>
-        <p className="mt-1.5 whitespace-pre-wrap break-words text-body-md text-muted-foreground">
+        <h3 className="break-words text-[15px] font-extrabold text-foreground">{query.title}</h3>
+        <p className="mt-1 whitespace-pre-wrap break-words text-[13.5px] text-muted-foreground">
           {renderContent(query.content)}
         </p>
 
@@ -137,7 +137,7 @@ export const QueryRow = ({ query, index = 0, onDelete }: QueryRowProps) => {
                 onClick={() =>
                   setLightbox(`${BASE_URL}/uploads/queries/${image}`)
                 }
-                className="group overflow-hidden rounded-lg border border-border"
+                className="group overflow-hidden rounded-xl border border-border"
               >
                 <img
                   src={`${BASE_URL}/uploads/queries/${image}`}
@@ -151,19 +151,19 @@ export const QueryRow = ({ query, index = 0, onDelete }: QueryRowProps) => {
         )}
 
         {query.status === "responded" && query.answer ? (
-          <div className="mt-4 rounded-lg border-l-4 border-success bg-success-subtle p-4">
+          <div className="mt-3 rounded-2xl bg-secondary p-4">
             <div className="mb-1.5 flex items-center gap-2">
-              <MessageCircle className="h-4 w-4 text-success" />
-              <span className="text-label-md text-success">
+              <MessageCircle className="h-4 w-4 text-muted-foreground" />
+              <span className="text-[12px] font-bold text-success">
                 Admin Response
               </span>
             </div>
-            <p className="whitespace-pre-wrap break-words text-body-sm text-foreground">
+            <p className="whitespace-pre-wrap break-words text-[13.5px] text-foreground">
               {query.answer}
             </p>
           </div>
         ) : (
-          <p className="mt-4 text-body-sm italic text-muted-foreground">
+          <p className="mt-3 text-[13px] italic text-muted-foreground">
             {query.status === "viewed"
               ? "An administrator is looking into this — the response will appear here."
               : "Submitted — an administrator will review it shortly."}
@@ -187,7 +187,7 @@ export const QueryRow = ({ query, index = 0, onDelete }: QueryRowProps) => {
           <img
             src={lightbox}
             alt="Query attachment"
-            className="max-h-full max-w-full rounded-lg object-contain"
+            className="max-h-full max-w-full rounded-2xl object-contain"
           />
         </div>
       )}
