@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useSyncExternalStore } from "react";
 import {
   getDeferredPrompt,
+  isIOSSafari,
   isStandalone as detectStandalone,
   promptInstall,
   subscribeToInstallState,
@@ -18,6 +19,8 @@ interface UsePWAInstallOptions {
 interface UsePWAInstallReturn {
   canPrompt: boolean;
   isStandalone: boolean;
+  isIOS: boolean;
+  isWithinCooldown: boolean;
   installed: boolean;
   triggerInstall: () => Promise<boolean>;
   dismiss: () => void;
@@ -60,6 +63,7 @@ export const usePWAInstall = ({ ignoreCooldown = false }: UsePWAInstallOptions =
   }, []);
 
   const canPrompt = !!deferredPrompt && !isStandalone && !dismissed;
+  const isIOS = isIOSSafari();
 
   const triggerInstall = useCallback(async (): Promise<boolean> => {
     const accepted = await promptInstall();
@@ -72,5 +76,13 @@ export const usePWAInstall = ({ ignoreCooldown = false }: UsePWAInstallOptions =
     markSeen();
   }, []);
 
-  return { canPrompt, isStandalone, installed, triggerInstall, dismiss };
+  return {
+    canPrompt,
+    isStandalone,
+    isIOS,
+    isWithinCooldown: dismissed,
+    installed,
+    triggerInstall,
+    dismiss,
+  };
 };

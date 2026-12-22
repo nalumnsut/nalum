@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { getInviteToken, clearInviteToken } from "@/lib/qrInvite";
 
 interface EmailVerificationProps {
   email: string;
@@ -79,8 +80,16 @@ const EmailVerification = ({ email, onEmailChange, onVerified }: EmailVerificati
 
   const verifyOtp = async () => {
     try {
-      const response = await api.post('/auth/verify-account-otp', { email, otp });
+      const inviteToken = getInviteToken();
+      const response = await api.post('/auth/verify-account-otp', {
+        email,
+        otp,
+        ...(inviteToken ? { inviteToken } : {}),
+      });
       if (!response.data.err) {
+        if (inviteToken && response.data.data?.user?.verified_alumni === true) {
+          clearInviteToken();
+        }
         toast.success("Email verified successfully!");
         // Pass auth data to parent if the backend returned tokens (auto-login)
         onVerified(response.data.data);

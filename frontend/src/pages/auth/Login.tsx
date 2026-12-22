@@ -14,6 +14,7 @@ import { preloadDashboard, preloadPath } from "@/lib/preloadRoutes";
 import axios from "axios";
 import { trackLogin, trackEvent } from "@/lib/analytics";
 import { GoogleLogin, CredentialResponse } from '@react-oauth/google';
+import { captureInviteFromUrl, getInviteToken, clearInviteToken } from "@/lib/qrInvite";
 
 
 const Login = () => {
@@ -27,6 +28,11 @@ const Login = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const { setAuth, accessToken, user } = useAuth();
   const navigate = useNavigate();
+
+  // Capture QR invitation from URL (?invite=...) on mount
+  useEffect(() => {
+    captureInviteFromUrl();
+  }, []);
 
   // Redirect if already logged in
   useEffect(() => {
@@ -55,6 +61,39 @@ const Login = () => {
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
+  const finalizeInviteAfterLogin = async <
+    T extends { role: string; verified_alumni: boolean }
+  >(
+    loggedInUser: T,
+    token: string
+  ): Promise<T> => {
+    const inviteToken = getInviteToken();
+    if (!inviteToken) return loggedInUser;
+
+    if (loggedInUser.verified_alumni === true) {
+      clearInviteToken();
+      return loggedInUser;
+    }
+
+    if (loggedInUser.role === "alumni" && !loggedInUser.verified_alumni) {
+      try {
+        const qrRes = await apiClient.post(
+          "/alumni/verify-qr",
+          { inviteToken },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (qrRes.data?.verified_alumni === true) {
+          clearInviteToken();
+          return { ...loggedInUser, verified_alumni: true };
+        }
+      } catch (qrErr) {
+        console.warn("Post-login QR verification failed:", qrErr);
+      }
+    }
+
+    return loggedInUser;
+  };
+
   const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
     setIsLoading(true);
     try {
@@ -64,10 +103,10 @@ const Login = () => {
       });
 
       const { access_token, user: loggedInUser } = response.data.data;
+      const finalUser = await finalizeInviteAfterLogin(loggedInUser, access_token);
 
-
-      setAuth(access_token, loggedInUser);
-      trackLogin(loggedInUser.role);
+      setAuth(access_token, finalUser);
+      trackLogin(finalUser.role);
 
       toast.success("Google Login Successful!", {
         description: "Welcome back to the NSUT Alumni Portal 🎉",
@@ -76,7 +115,7 @@ const Login = () => {
       });
 
 
-      const path = await resolvePostLoginPath(loggedInUser.role, access_token);
+      const path = await resolvePostLoginPath(finalUser.role, access_token);
       navigate(path);
 
     } catch (error) {
@@ -118,19 +157,20 @@ const Login = () => {
         email: formData.email,
         password: formData.password,
       });
-      const { access_token, user } = response.data.data;
+      const { access_token, user: loggedInUser } = response.data.data;
+      const finalUser = await finalizeInviteAfterLogin(loggedInUser, access_token);
 
-      // Set full user data in auth context
-      setAuth(access_token, user);
+      // Set full user data in auth context (with updated verified_alumni if QR succeeded)
+      setAuth(access_token, finalUser);
 
-      trackLogin(user.role);
+      trackLogin(finalUser.role);
 
       toast.success("Login Successful!", {
         description: "Welcome back to the NSUT Alumni Portal 🎉",
         duration: 4000,
       });
 
-      const path = await resolvePostLoginPath(user.role, access_token);
+      const path = await resolvePostLoginPath(finalUser.role, access_token);
       navigate(path);
     } catch (error) {
       console.error("Login error:", error);

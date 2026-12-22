@@ -53,4 +53,6 @@ router.get("/admin/queue", protect, isAdmin, alumniController.getQueue);
 router.post("/admin/queue/:userId/approve", protect, isAdmin, alumniController.approveFromQueue);
 router.post("/admin/queue/:userId/deny", protect, isAdmin, alumniController.denyFromQueue);
 
+router.post("/verify-qr", protect, alumniController.verifyQr);
+
 module.exports = router;
