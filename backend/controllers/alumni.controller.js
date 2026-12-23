@@ -91,8 +91,8 @@ exports.verifyCode = async (req, res) => {
     // SPECIAL EVENT CODE: ALUMNI2025
     // Valid for Alumni Meet 2025 (December 27-31, 2025)
     // ==========================================
-    const SPECIAL_CODE = "ALUMNI2025";
-    const SPECIAL_CODE_EXPIRY = new Date("2025-12-31T23:59:59Z"); // Expires end of year (UTC)
+    const SPECIAL_CODE = "ALUMNI2026";
+    const SPECIAL_CODE_EXPIRY = new Date("2026-12-24T23:59:59Z"); // Expires end of year (UTC)
 
     if (code.toUpperCase() === SPECIAL_CODE) {
       const now = new Date();
